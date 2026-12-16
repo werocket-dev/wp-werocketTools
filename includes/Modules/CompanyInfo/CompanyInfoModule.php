@@ -36,8 +36,7 @@ class CompanyInfoModule extends AbstractModule {
         // n'est pas actif sur le site.
         BreakdanceIntegration::register();
 
-        // Personnalisation wp-login.php (no-op si désactivé dans les settings).
-        new LoginCustomizer($this);
+        // La page de connexion est désormais le module « Page de connexion » (LoginPage).
     }
 
     /**
@@ -116,14 +115,6 @@ class CompanyInfoModule extends AbstractModule {
             'website'         => '',
             'logo_id'         => 0,           // ID média WP
 
-            // Personnalisation page de connexion WordPress
-            'login_enabled'      => false,
-            'login_show_logo'    => true,
-            'login_cover_id'     => 0,        // ID média WP (image cover colonne droite)
-            'login_logo_size'    => 64,       // hauteur du logo en px (32–160)
-            'login_button_bg_color'   => '',  // '' = couleur WordPress par défaut
-            'login_button_text_color' => '',
-
             // Pages légales (HTML enrichi avec variables {company.x}) —
             // templates agence pré-remplis, modifiables ensuite dans l'admin
             'legal_mentions'  => $this->default_legal_content('mentions'),
@@ -168,12 +159,6 @@ class CompanyInfoModule extends AbstractModule {
             'website'         => esc_url_raw((string) ($data['website'] ?? '')),
             'logo_id'         => absint($data['logo_id'] ?? 0),
 
-            'login_enabled'   => !empty($data['login_enabled']),
-            'login_show_logo' => !array_key_exists('login_show_logo', $data) ? true : !empty($data['login_show_logo']),
-            'login_cover_id'  => absint($data['login_cover_id'] ?? 0),
-            'login_logo_size' => max(32, min(160, absint($data['login_logo_size'] ?? 64))),
-            'login_button_bg_color'   => self::sanitize_hex_color($data['login_button_bg_color'] ?? ''),
-            'login_button_text_color' => self::sanitize_hex_color($data['login_button_text_color'] ?? ''),
 
             'legal_mentions'  => $this->safe_kses($data['legal_mentions'] ?? $current['legal_mentions'] ?? ''),
             'legal_privacy'   => $this->safe_kses($data['legal_privacy']  ?? $current['legal_privacy']  ?? ''),
@@ -268,7 +253,6 @@ class CompanyInfoModule extends AbstractModule {
         $settings = parent::get_settings();
 
         $settings['logo_url']        = $this->resolve_attachment_url((int) ($settings['logo_id'] ?? 0));
-        $settings['login_cover_url'] = $this->resolve_attachment_url((int) ($settings['login_cover_id'] ?? 0));
 
         // Pages légales vides → template agence par défaut. Sans ce fallback,
         // les sites ayant déjà sauvegardé leurs réglages (option existante

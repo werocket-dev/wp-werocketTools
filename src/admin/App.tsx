@@ -14,6 +14,7 @@ import { ReviewsSettings } from './pages/ReviewsSettings'
 import { RetractationSettings } from './pages/RetractationSettings'
 import { ClickCollectSettings } from './pages/ClickCollectSettings'
 import { CompanyInfoSettings } from './pages/CompanyInfoSettings'
+import { LoginPageSettings } from './pages/LoginPageSettings'
 import { api } from '@/lib/api'
 import type { Module } from '@/lib/types'
 import { ModuleIcon } from '@/lib/module-icons'
@@ -133,6 +134,7 @@ function AppShell() {
                     {tab === 'retractation' && <RetractationSettings />}
                     {tab === 'click_collect' && <ClickCollectSettings />}
                     {tab === 'company_info' && <CompanyInfoSettings />}
+                    {tab === 'login_page' && <LoginPageSettings />}
                   </div>
                 </>
               )}

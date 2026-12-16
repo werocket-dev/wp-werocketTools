@@ -71,13 +71,13 @@ export function RetractationSettings() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconSettings size={16} /></div> Page publique</CardTitle>
-            <CardDescription>Titre + slug de l'endpoint My Account</CardDescription>
+            <CardDescription>La page du formulaire, dans l'espace client « Mon compte ».</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Field label="Titre de la page">
               <Input {...register('page_title')} placeholder="Demande de rétractation" />
             </Field>
-            <Field label="Slug de l'endpoint">
+            <Field label="Adresse de la page (fin de l'URL)">
               <Input {...register('endpoint_slug')} placeholder="retractation" />
               <p className="text-[11px] text-muted-foreground mt-1.5">
                 Après modification, allez dans <strong>Réglages → Permaliens</strong> et cliquez sur Enregistrer pour rafraîchir les URLs.
@@ -125,7 +125,7 @@ export function RetractationSettings() {
           <section>
             <div className="flex items-center gap-1.5 mb-3">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Formulaire client (My Account)
+                Formulaire client (Mon compte)
               </span>
               <span className="h-px flex-1 bg-border/60" />
             </div>
@@ -199,7 +199,7 @@ export function RetractationSettings() {
               <div className="flex flex-col items-start gap-0.5">
                 <span className="flex items-center gap-1.5 font-medium">
                   <IconExternalLink size={14} />
-                  Page client (My Account)
+                  Page client (Mon compte)
                 </span>
                 <span className="text-[11px] text-muted-foreground font-normal truncate">
                   /mon-compte/{slug}/

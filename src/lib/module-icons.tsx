@@ -1,5 +1,5 @@
 import {
-  IconBuildingStore, IconBuilding, IconCookie, IconPuzzle, IconStar, IconArrowBackUp, type Icon,
+  IconBuildingStore, IconBuilding, IconLogin2, IconCookie, IconPuzzle, IconStar, IconArrowBackUp, type Icon,
 } from '@tabler/icons-react'
 
 const MAP: Record<string, Icon> = {
@@ -8,6 +8,7 @@ const MAP: Record<string, Icon> = {
   retractation: IconArrowBackUp,
   click_collect: IconBuildingStore,
   company_info: IconBuilding,
+  login_page: IconLogin2,
 }
 
 export function ModuleIcon({ id, size = 18, className }: {

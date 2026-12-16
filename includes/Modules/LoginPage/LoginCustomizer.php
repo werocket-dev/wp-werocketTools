@@ -1,15 +1,16 @@
 <?php
 /**
  * Personnalisation de la page wp-login.php (logo société + layout 2 colonnes
- * avec image de couverture). Activée uniquement si `login_enabled = true`
- * dans les settings du module Infos société.
+ * avec image de couverture). Branchée par le module « Page de connexion »
+ * quand il est actif ; logo et nom viennent d'Infos société.
  */
 
-namespace WeRocket\Tools\Modules\CompanyInfo;
+namespace WeRocket\Tools\Modules\LoginPage;
 
 class LoginCustomizer {
 
-    public function __construct(private CompanyInfoModule $module) {
+    /** @param \Closure(): array $settings_provider Réglages fusionnés (connexion + identité). */
+    public function __construct(private \Closure $settings_provider) {
         // login_head s'exécute dans le <head> de wp-login.php — endroit
         // canonique pour echo une balise <style> destinée à wp-login.
         add_action('login_head',       [$this, 'inject_styles']);
@@ -26,8 +27,10 @@ class LoginCustomizer {
         return $this->is_enabled() ? false : $display;
     }
 
+    private ?array $settings = null;
+
     private function settings(): array {
-        return $this->module->get_settings();
+        return $this->settings ??= ($this->settings_provider)();
     }
 
     private function is_enabled(): bool {

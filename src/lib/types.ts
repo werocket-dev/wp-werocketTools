@@ -160,19 +160,23 @@ export interface CompanyInfoSettings {
   logo_id: number
   /** Computed côté serveur depuis logo_id — read-only, pas dans le payload de save */
   logo_url?: string
-  // Personnalisation page de connexion WordPress
-  login_enabled: boolean
+  legal_mentions: string
+  legal_privacy: string
+  legal_cgv: string
+}
+
+/** Module « Page de connexion » */
+export interface LoginPageSettings {
   login_show_logo: boolean
   login_cover_id: number
-  /** Computed côté serveur depuis login_cover_id — read-only */
-  login_cover_url?: string
   login_logo_size: number
   /** '' = couleur WordPress par défaut */
   login_button_bg_color: string
   login_button_text_color: string
-  legal_mentions: string
-  legal_privacy: string
-  legal_cgv: string
+  /** Calculés côté serveur, lecture seule */
+  login_cover_url?: string
+  logo_url?: string
+  company_name?: string
 }
 
 export interface CompanyVariable {

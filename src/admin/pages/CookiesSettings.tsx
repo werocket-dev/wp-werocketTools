@@ -588,7 +588,7 @@ function AdvancedTab({ register, watch, setValue }: {
         <Field label="Nom du cookie">
           <Input {...register('cookie_name')} placeholder="werocket_consent" />
         </Field>
-        <Field label="Durée de conservation (jours)" hint="La CNIL recommande 6 mois (182 jours) au plus avant de redemander.">
+        <Field label="Durée de conservation (jours)" hint="6 mois (182 jours) : durée recommandée par la CNIL avant de redemander.">
           <Input {...register('cookie_expires_days', { valueAsNumber: true })} type="number" min={1} max={730} />
         </Field>
         <Field label="Domaine (facultatif)" hint="Pour partager le choix entre sous-domaines, par exemple .exemple.fr.">

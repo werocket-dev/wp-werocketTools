@@ -120,25 +120,25 @@ export function ReviewsSettings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconKey size={16} /></div> API Google</CardTitle>
-            <CardDescription>Clés nécessaires pour récupérer les avis</CardDescription>
+            <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconKey size={16} /></div> Fiche Google</CardTitle>
+            <CardDescription>La fiche Google Business Profile dont les avis sont affichés.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Place ID Google">
+            <Field label="Identifiant de la fiche (Place ID)" hint="Commence par ChIJ. Le bouton ouvre l'outil de Google pour le trouver.">
               <div className="flex items-center gap-2">
                 <Input {...register('google_place_id')} placeholder="ChIJ..." className="flex-1" />
                 <Button type="button" asChild className="shrink-0 gap-1.5 whitespace-nowrap">
                   <a href={PLACE_ID_FINDER_URL} target="_blank" rel="noreferrer noopener">
                     <IconExternalLink size={14} />
-                    Trouver mon Place ID
+                    Trouver l'identifiant
                   </a>
                 </Button>
               </div>
             </Field>
-            <Field label="Clé API Google Places">
+            <Field label="Clé API Google Places" hint="Fournie par l'agence ; elle reste masquée.">
               <SecretInput registration={register('google_api_key')} placeholder="AIza..." />
             </Field>
-            <Field label="Durée du cache (secondes)">
+            <Field label="Délai avant de redemander les avis à Google (secondes)" hint="3600 = 1 heure. Plus court = plus d'appels facturés par Google.">
               <Input {...register('cache_duration', { valueAsNumber: true })} type="number" min={60} />
             </Field>
 

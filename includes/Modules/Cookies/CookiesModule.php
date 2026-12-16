@@ -19,10 +19,37 @@ class CookiesModule extends AbstractModule {
     protected string $icon = '<svg class="w-6 h-6 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
     protected string $option_key = 'werocket_cookies_settings';
 
+    /**
+     * Les sites restés sur l'ancienne durée par défaut (365 jours) passent à
+     * 6 mois, une seule fois. Une durée choisie à la main est conservée.
+     */
+    private function migrate_consent_duration(): void {
+        $done = (array) get_option(self::MIGRATION_OPTION, []);
+        if (!empty($done['consent_6_months'])) {
+            return;
+        }
+        $saved = get_option($this->option_key);
+        if (is_array($saved) && (int) ($saved['cookie_expires_days'] ?? 0) === self::LEGACY_CONSENT_DAYS) {
+            $saved['cookie_expires_days'] = self::CONSENT_DAYS;
+            update_option($this->option_key, $saved);
+        }
+        $done['consent_6_months'] = time();
+        update_option(self::MIGRATION_OPTION, $done, false);
+    }
+
     /** Version de Klaro embarquée dans assets/lib/klaro/ (identique à cdn.kiprotect.com/klaro/v0.7). */
     private const KLARO_VERSION = '0.7.22';
 
+    /** Durée de conservation du choix du visiteur : 6 mois, recommandation CNIL. */
+    private const CONSENT_DAYS = 182;
+
+    /** Ancienne valeur par défaut (365 jours), remplacée une fois sur les sites existants. */
+    private const LEGACY_CONSENT_DAYS = 365;
+    private const MIGRATION_OPTION = 'werocket_cookies_migrations';
+
     public function init(): void {
+        $this->migrate_consent_duration();
+
         if (!is_admin()) {
             add_action('wp_head', [$this, 'render_google_consent_default'], 1);
             add_action('wp_head', [$this, 'render_klaro_config'], 2);
@@ -326,7 +353,7 @@ class CookiesModule extends AbstractModule {
         return [
             // General settings
             'cookie_name' => 'werocket_consent',
-            'cookie_expires_days' => 365,
+            'cookie_expires_days' => self::CONSENT_DAYS,
             'cookie_domain' => '',
 
             // Behavior
@@ -565,7 +592,7 @@ class CookiesModule extends AbstractModule {
         $sanitized = [
             // General
             'cookie_name' => sanitize_key($data['cookie_name'] ?? 'werocket_consent') ?: 'werocket_consent',
-            'cookie_expires_days' => max(1, min(730, absint($data['cookie_expires_days'] ?? 365))),
+            'cookie_expires_days' => max(1, min(730, absint($data['cookie_expires_days'] ?? self::CONSENT_DAYS))),
             'cookie_domain' => $this->sanitize_cookie_domain((string) ($data['cookie_domain'] ?? '')),
 
             // Behavior
