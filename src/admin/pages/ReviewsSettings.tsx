@@ -3,8 +3,6 @@ import { useForm, type UseFormRegister } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -17,7 +15,7 @@ import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
 import { cn } from '@/lib/utils'
 import { copyToClipboard } from '@/lib/clipboard'
-import { useRegisterSaveForm } from '../context/SaveContext'
+import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import { ReviewsPreview } from '../components/ReviewsPreview'
 import { LayoutBuilder } from '../components/layout-builder/LayoutBuilder'
 import { CustomizationPanel } from '../components/reviews/CustomizationPanel'
@@ -26,6 +24,7 @@ import { BadgePanel } from '../components/reviews/BadgePanel'
 const FORM_ID = 'wr-form-reviews'
 import { TEMPLATE_META } from '@/frontend/reviews/templates'
 import type { ReviewsSettings as TReviewsSettings, ReviewTemplate } from '@/lib/types'
+import { Field, SwitchRow } from '../components/form'
 
 const PLACE_ID_FINDER_URL = 'https://developers.google.com/maps/documentation/places/web-service/place-id'
 
@@ -60,32 +59,30 @@ function formatAbsolute(unixTs: number): string {
 
 export function ReviewsSettings() {
   const [loading, setLoading] = useState(true)
-  const { setSaving } = useRegisterSaveForm(FORM_ID)
   const [syncing, setSyncing] = useState(false)
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ last_sync: null, next_sync_ts: null })
   const [previewRefreshKey, setPreviewRefreshKey] = useState(0)
   const { register, handleSubmit, setValue, watch, reset, getValues } = useForm<TReviewsSettings>()
+  const { dirty, markClean } = useDirtyTracker(watch())
+  const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   useEffect(() => {
     api.get<{ settings: TReviewsSettings }>('/settings/google_reviews')
-      .then(data => reset(data.settings))
+      .then(data => { reset(data.settings); markClean() })
+      .catch(e => toast.error('Impossible de charger les réglages', { description: e instanceof Error ? e.message : undefined }))
       .finally(() => setLoading(false))
 
     api.get<SyncStatus>('/reviews/sync-status')
       .then(setSyncStatus)
       .catch(() => {/* silent */})
-  }, [reset])
+  }, [reset, markClean])
 
   async function onSubmit(data: TReviewsSettings) {
-    setSaving(true)
-    try {
-      await api.put('/settings/google_reviews', { settings: data })
-      toast.success('Paramètres avis Google enregistrés')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'enregistrement')
-    } finally {
-      setSaving(false)
-    }
+    await runSave(async () => {
+      const res = await api.put<{ settings: TReviewsSettings }>('/settings/google_reviews', { settings: data })
+      reset(res.settings)
+      markClean()
+    }, 'Réglages des avis Google enregistrés')
   }
 
   async function handleSync() {
@@ -94,12 +91,14 @@ export function ReviewsSettings() {
       // Sauvegarde d'abord les réglages courants : sinon force_refresh()
       // lit l'ancien Place ID / clé API et échoue avec « champ manquant »
       // alors que le formulaire est rempli.
-      await api.put('/settings/google_reviews', { settings: getValues() })
+      const saved = await api.put<{ settings: TReviewsSettings }>('/settings/google_reviews', { settings: getValues() })
+      reset(saved.settings)
+      markClean()
 
       const result = await api.post<SyncStatus>('/reviews/refresh', {})
       setSyncStatus(result)
       if (result.last_sync?.success) {
-        toast.success(`Avis synchronisés (${result.last_sync.count} avis au catalogue)`)
+        toast.success('Réglages enregistrés et avis synchronisés', { description: `${result.last_sync.count} avis récupérés` })
         setPreviewRefreshKey(k => k + 1)
       } else {
         toast.error(result.last_sync?.error || 'Échec de la synchronisation')
@@ -308,24 +307,7 @@ function SecretInput({
   )
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      {children}
-      {hint && <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p>}
-    </div>
-  )
-}
 
-function SwitchRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="flex items-center justify-between">
-      <Label className="text-sm">{label}</Label>
-      <Switch checked={!!checked} onCheckedChange={onChange} />
-    </div>
-  )
-}
 
 function SyncBlock({
   status,

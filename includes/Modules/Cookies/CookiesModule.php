@@ -153,6 +153,25 @@ class CookiesModule extends AbstractModule {
         return $settings;
     }
 
+    /** @var array<string, array{id:int, url:string, title:string, auto:bool}>|null */
+    private ?array $legal_pages = null;
+
+    /**
+     * Pages légales liées au bandeau (choisies ou trouvées automatiquement).
+     * Pas dans get_settings() : construire un lien de page demande les règles
+     * de réécriture, absentes quand les modules démarrent (plugins_loaded).
+     */
+    public function get_legal_pages(): array {
+        return $this->legal_pages ??= LegalPages::resolve($this->get_settings());
+    }
+
+    /** Réglages + pages légales calculées, pour l'écran de réglages. */
+    public function get_admin_settings(): array {
+        // Calcul frais : appelé aussi juste après un enregistrement.
+        $settings = $this->get_settings();
+        return $settings + ['legal_pages' => LegalPages::resolve($settings)];
+    }
+
     private const GOOGLE_MAPS_SERVICE = 'google-maps';
 
     /**
@@ -326,6 +345,10 @@ class CookiesModule extends AbstractModule {
             'block_google_maps' => true,
             // Google Fonts servies depuis le site (aucune requête vers Google)
             'local_google_fonts' => true,
+
+            // Pages légales du bandeau (identifiant de page ; 0 = trouvée automatiquement)
+            'privacy_page_id' => 0,
+            'imprint_page_id' => 0,
 
             // Appearance
             'theme' => 'light', // light, dark, custom
@@ -559,6 +582,8 @@ class CookiesModule extends AbstractModule {
             // Absent du payload (ancienne interface) = conserver l'activation par défaut.
             'block_google_maps' => array_key_exists('block_google_maps', $data) ? !empty($data['block_google_maps']) : true,
             'local_google_fonts' => array_key_exists('local_google_fonts', $data) ? !empty($data['local_google_fonts']) : true,
+            'privacy_page_id' => absint($data['privacy_page_id'] ?? 0),
+            'imprint_page_id' => absint($data['imprint_page_id'] ?? 0),
 
             // Appearance (strict whitelists)
             'theme' => in_array($data['theme'] ?? '', $allowed_themes, true) ? $data['theme'] : 'light',
@@ -686,6 +711,9 @@ class CookiesModule extends AbstractModule {
         // Pass full settings to React banner (strip server-only callback strings)
         $config = $settings;
         unset($config['callback_on_accept'], $config['callback_on_decline']);
+        $legal = $this->get_legal_pages();
+        $config['texts']['privacy_policy_url'] = $legal['privacy']['url'];
+        $config['texts']['imprint_url']        = $legal['imprint']['url'];
 
         add_action('wp_footer', function () use ($config): void {
             printf(
@@ -922,11 +950,12 @@ var klaroConfig = <?php echo wp_json_encode($config, JSON_PRETTY_PRINT | JSON_UN
         }
 
         // Add privacy policy link
-        if (!empty($texts['privacy_policy_url'])) {
-            $translations['privacyPolicyUrl'] = $texts['privacy_policy_url'];
+        $privacy_url = (string) ($this->get_legal_pages()['privacy']['url'] ?? '');
+        if ($privacy_url !== '') {
+            $translations['privacyPolicyUrl'] = $privacy_url;
             $translations['privacyPolicy'] = [
                 'name' => $texts['privacy_policy'],
-                'url' => $texts['privacy_policy_url'],
+                'url' => $privacy_url,
             ];
         }
 

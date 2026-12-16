@@ -12,16 +12,16 @@ import {
   IconLoader2, IconBuildingSkyscraper, IconFileText,
   IconSearch, IconPhoto, IconTrash, IconExternalLink, IconPalette,
   IconGavel, IconShieldLock, IconReceipt2, IconLogin2,
-  IconRuler2, IconDroplet, IconRestore,
-} from '@tabler/icons-react'
+  IconRuler2, IconDroplet, } from '@tabler/icons-react'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
 import { cn } from '@/lib/utils'
 import { openMediaPicker } from '@/lib/wp-media'
-import { useRegisterSaveForm } from '../context/SaveContext'
+import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import { LegalPageEditor } from '../components/LegalPageEditor'
 import { FigmaSlider } from '../components/layout-builder/FigmaSlider'
 import type { CompanyInfoSettings as TCompanyInfo, CompanyVariable } from '@/lib/types'
+import { ColorField, Field } from '../components/form'
 
 const FORM_ID = 'wr-form-company-info'
 
@@ -37,7 +37,7 @@ export function CompanyInfoSettings() {
   const [loginCoverUrl, setLoginCoverUrl] = useState('')
   const [lookupValue, setLookupValue] = useState('')
   const [lookingUp, setLookingUp] = useState(false)
-  const { register, handleSubmit, setValue, reset, control, watch, formState } = useForm<TCompanyInfo>({
+  const { register, handleSubmit, setValue, reset, control, watch } = useForm<TCompanyInfo>({
     defaultValues: {
       siren: '', siret: '', name: '', commercial_name: '', legal_form: '',
       capital: '', rcs: '', vat: '', ape_code: '', ape_label: '',
@@ -50,18 +50,8 @@ export function CompanyInfoSettings() {
     },
   })
 
-  const { setSaving } = useRegisterSaveForm(FORM_ID, formState.isDirty)
-
-  // Beforeunload : alerte si on quitte avec des modifs non sauvées
-  useEffect(() => {
-    if (!formState.isDirty) return
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-  }, [formState.isDirty])
+  const { dirty, markClean } = useDirtyTracker(watch())
+  const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   useEffect(() => {
     // Settings : essentiel. Variables : nice-to-have (peut échouer si module
@@ -69,6 +59,7 @@ export function CompanyInfoSettings() {
     api.get<{ settings: TCompanyInfo }>('/settings/company_info')
       .then(s => {
         reset(s.settings)
+        markClean()
         setLookupValue(s.settings.siret || s.settings.siren || '')
         // logo_url est computed côté serveur (CompanyInfoModule::get_settings)
         // → on l'utilise directement, plus besoin d'appel /wp/v2/media/{id}.
@@ -76,7 +67,7 @@ export function CompanyInfoSettings() {
         setLoginCoverUrl(s.settings.login_cover_url || '')
       })
       .catch(e => {
-        toast.error(e instanceof Error ? e.message : 'Impossible de charger les réglages')
+        toast.error('Impossible de charger les réglages', { description: e instanceof Error ? e.message : undefined })
       })
       .finally(() => setLoading(false))
 
@@ -86,43 +77,19 @@ export function CompanyInfoSettings() {
         // Endpoint indispo (module pas init()) — fallback minimal
         setVariables([])
       })
-  }, [reset])
+  }, [reset, markClean])
 
   async function onSubmit(data: TCompanyInfo) {
-    setSaving(true)
-    try {
+    await runSave(async () => {
       const resp = await api.put<{ settings: TCompanyInfo }>('/settings/company_info', { settings: data })
-      // reset(data) marque la valeur courante comme "propre" (isDirty → false)
-      // → l'indicateur "Modifications non enregistrées" disparait, le
-      // beforeunload guard se désactive.
-      // On utilise la réponse serveur (settings réellement sauvegardés) pour
-      // que le state matche exactement la DB.
+      // On repart des réglages réellement enregistrés (nettoyés par le serveur).
       const saved = resp?.settings ?? data
-      reset(saved, { keepDirty: false })
-      // Le serveur renvoie logo_url computed depuis logo_id. Si vide, le
-      // logo_id n'a pas été sauvegardé OU le média a été supprimé.
+      reset(saved)
+      markClean()
       setLogoUrl(saved.logo_url || '')
       setLoginCoverUrl(saved.login_cover_url || '')
-      toast.success('Infos société enregistrées')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'enregistrement')
-    } finally {
-      setSaving(false)
-    }
+    }, 'Infos société enregistrées')
   }
-
-  // Raccourci ⌘/Ctrl + S → submit
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault()
-        const form = document.getElementById(FORM_ID) as HTMLFormElement | null
-        form?.requestSubmit()
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
 
   async function handleLookup() {
     const identifier = lookupValue.replace(/\D/g, '')
@@ -499,13 +466,13 @@ export function CompanyInfoSettings() {
                         <IconDroplet size={13} />
                         Bouton de connexion
                       </Label>
-                      <ColorAutoField
+                      <ColorField
                         label="Couleur du bouton"
                         fallback="#2271B1"
                         value={watch('login_button_bg_color') ?? ''}
                         onChange={v => setValue('login_button_bg_color', v, { shouldDirty: true })}
                       />
-                      <ColorAutoField
+                      <ColorField
                         label="Couleur du texte"
                         fallback="#FFFFFF"
                         value={watch('login_button_text_color') ?? ''}
@@ -660,70 +627,4 @@ export function CompanyInfoSettings() {
   )
 }
 
-/**
- * Champ couleur avec mode « Auto » : valeur vide = couleur WordPress
- * par défaut, le bouton Restore revient à ce mode.
- */
-function ColorAutoField({
-  label,
-  fallback,
-  value,
-  onChange,
-}: {
-  label: string
-  fallback: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  const isAuto = value === ''
-  const isValid = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
 
-  return (
-    <div className="space-y-1.5">
-      <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {label}
-        {isAuto && <span className="text-[10px] uppercase tracking-wide bg-muted px-1.5 py-0.5 rounded-md">Auto</span>}
-      </Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={isValid ? value : fallback}
-          onChange={e => onChange(e.target.value)}
-          className="h-9 w-12 rounded border border-input cursor-pointer p-0.5 bg-background shrink-0"
-          aria-label={label}
-        />
-        <Input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={`Auto (${fallback})`}
-          className="font-mono text-sm flex-1"
-        />
-        {!isAuto && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange('')}
-            title="Revenir à la couleur par défaut"
-            className="shrink-0 px-2"
-          >
-            <IconRestore size={14} />
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function Field({
-  label,
-  children,
-  className,
-}: { label: string; children: React.ReactNode; className?: string }) {
-  return (
-    <div className={className ?? 'space-y-1.5'}>
-      <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
-      {children}
-    </div>
-  )
-}

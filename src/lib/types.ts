@@ -6,6 +6,14 @@ export interface Module {
   active: boolean
 }
 
+export interface LegalPageLink {
+  id: number
+  url: string
+  title: string
+  /** true = trouvée automatiquement */
+  auto: boolean
+}
+
 export interface DashboardAlert {
   id: string
   module: string
@@ -14,6 +22,12 @@ export interface DashboardAlert {
   action: string
   /** Sous-onglet de la page du module à ouvrir ('' = défaut) */
   section: string
+  /** blocking = bloque la mise en ligne ; todo = à faire */
+  severity: 'blocking' | 'todo'
+  /** Autre écran de l'admin WordPress ('' = page du module) */
+  url: string
+  /** Correction faite par le plugin en un clic ('' = aucune) */
+  fix: '' | 'disable_registration' | 'regenerate_preview_link'
 }
 
 export interface DashboardStatus {
@@ -23,6 +37,8 @@ export interface DashboardStatus {
   woocommerce: string | null
   modules: { active: number; total: number }
   alerts: DashboardAlert[]
+  /** Lien d'aperçu client (mode maintenance Breakdance actif), sinon null */
+  preview: { url: string; inherited: boolean; weak: boolean } | null
 }
 
 export interface Review {
@@ -256,6 +272,11 @@ export interface CookiesSettings {
   color_toggle_on: string
   color_toggle_off: string
   texts: Record<string, string>
+  /** Page choisie pour le bandeau (0 = trouvée automatiquement) */
+  privacy_page_id: number
+  imprint_page_id: number
+  /** Lecture seule : pages effectivement liées au bandeau */
+  legal_pages?: { privacy: LegalPageLink; imprint: LegalPageLink }
   gcm_enabled: boolean
   gcm_default_analytics: ConsentValue
   gcm_default_ad_storage: ConsentValue

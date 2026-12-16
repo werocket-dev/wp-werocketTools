@@ -1,11 +1,13 @@
-import { Building2, Cookie, Puzzle, Star, Store, Undo2, type LucideIcon } from 'lucide-react'
+import {
+  IconBuildingStore, IconBuilding, IconCookie, IconPuzzle, IconStar, IconArrowBackUp, type Icon,
+} from '@tabler/icons-react'
 
-const MAP: Record<string, LucideIcon> = {
-  cookies: Cookie,
-  google_reviews: Star,
-  retractation: Undo2,
-  click_collect: Store,
-  company_info: Building2,
+const MAP: Record<string, Icon> = {
+  cookies: IconCookie,
+  google_reviews: IconStar,
+  retractation: IconArrowBackUp,
+  click_collect: IconBuildingStore,
+  company_info: IconBuilding,
 }
 
 export function ModuleIcon({ id, size = 18, className }: {
@@ -13,6 +15,6 @@ export function ModuleIcon({ id, size = 18, className }: {
   size?: number
   className?: string
 }) {
-  const Icon = MAP[id] ?? Puzzle
+  const Icon = MAP[id] ?? IconPuzzle
   return <Icon size={size} className={className} />
 }

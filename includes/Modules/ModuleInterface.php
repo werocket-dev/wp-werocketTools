@@ -46,4 +46,7 @@ interface ModuleInterface {
      * Get module settings
      */
     public function get_settings(): array;
+
+    /** Réglages pour l'écran de réglages (enregistrés + valeurs calculées en lecture seule). */
+    public function get_admin_settings(): array;
 }

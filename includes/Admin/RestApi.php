@@ -43,6 +43,16 @@ class RestApi {
         ]);
 
         // POST /modules/{id}/toggle
+        // Corrections en un clic proposées par les alertes du site (SiteChecks).
+        register_rest_route($namespace, '/site/fix', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'site_fix'],
+            'permission_callback' => [$this, 'require_admin'],
+            'args'                => [
+                'fix' => ['required' => true, 'enum' => ['disable_registration', 'regenerate_preview_link']],
+            ],
+        ]);
+
         register_rest_route($namespace, '/modules/(?P<id>[a-z0-9_]+)/toggle', [
             'methods'             => 'POST',
             'callback'            => [$this, 'toggle_module'],
@@ -143,6 +153,19 @@ class RestApi {
         ]);
     }
 
+    public function site_fix(WP_REST_Request $request): WP_REST_Response|WP_Error {
+        $checks = new SiteChecks();
+        $done   = match ($request->get_param('fix')) {
+            'disable_registration'    => $checks->disable_registration(),
+            'regenerate_preview_link' => $checks->regenerate_preview_link(),
+            default                   => false,
+        };
+        if (!$done) {
+            return new WP_Error('site_fix_failed', __('La correction n\'a pas pu être appliquée.', 'werocket-tools'), ['status' => 500]);
+        }
+        return rest_ensure_response((new DashboardStatus($this->module_manager))->get());
+    }
+
     public function require_admin(): bool|WP_Error {
         if (!current_user_can('manage_options')) {
             return new WP_Error('rest_forbidden', __('Permission refusée', 'werocket-tools'), ['status' => 403]);
@@ -193,7 +216,7 @@ class RestApi {
             return new WP_Error('module_not_found', __('Module non trouvé', 'werocket-tools'), ['status' => 404]);
         }
 
-        return rest_ensure_response(['settings' => $module->get_settings()]);
+        return rest_ensure_response(['settings' => $module->get_admin_settings()]);
     }
 
     public function save_settings(WP_REST_Request $request): WP_REST_Response|WP_Error {
@@ -256,7 +279,7 @@ class RestApi {
 
         if ($saved) {
             return rest_ensure_response([
-                'settings' => $module->get_settings(),
+                'settings' => $module->get_admin_settings(),
                 'message'  => __('Paramètres enregistrés', 'werocket-tools'),
             ]);
         }

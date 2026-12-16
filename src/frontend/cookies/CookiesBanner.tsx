@@ -69,6 +69,23 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
   const settingsText = config.texts.settings || 'Paramètres'
   const privacyText = config.texts.privacy_policy || 'Politique de confidentialité'
   const privacyUrl = config.texts.privacy_policy_url
+  const imprintText = config.texts.imprint || 'Mentions légales'
+  const imprintUrl = config.texts.imprint_url
+
+  const legalLinks = [
+    privacyUrl ? { url: privacyUrl, text: privacyText } : null,
+    imprintUrl ? { url: imprintUrl, text: imprintText } : null,
+  ].filter((l): l is { url: string; text: string } => l !== null)
+
+  const renderLegalLinks = (className: string) =>
+    legalLinks.map((link, i) => (
+      <span key={link.url}>
+        {i === 0 ? ' ' : ' · '}
+        <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>
+          {link.text}
+        </a>
+      </span>
+    ))
 
   const renderDescription = () =>
     config.html_texts
@@ -115,16 +132,7 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
               {renderDescription()}
-              {privacyUrl && (
-                <a
-                  href={privacyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-1 underline underline-offset-2 text-primary"
-                >
-                  {privacyText}
-                </a>
-              )}
+              {renderLegalLinks('underline underline-offset-2 text-primary')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -153,19 +161,7 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
         </CardTitle>
         <CardDescription id="werocket-cookies-description" className="leading-relaxed">
           {renderDescription()}
-          {privacyUrl && (
-            <>
-              {' '}
-              <a
-                href={privacyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 text-primary hover:opacity-80"
-              >
-                {privacyText}
-              </a>
-            </>
-          )}
+          {renderLegalLinks('underline underline-offset-2 text-primary hover:opacity-80')}
         </CardDescription>
       </CardHeader>
       <CardFooter>

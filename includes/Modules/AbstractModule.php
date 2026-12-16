@@ -32,6 +32,14 @@ abstract class AbstractModule implements ModuleInterface {
         return $this->icon;
     }
 
+    /**
+     * Réglages envoyés à l'écran de réglages : par défaut les réglages
+     * enregistrés ; un module peut y ajouter des valeurs calculées en lecture seule.
+     */
+    public function get_admin_settings(): array {
+        return $this->get_settings();
+    }
+
     public function get_settings(): array {
         if ($this->settings_cache !== null) {
             return $this->settings_cache;

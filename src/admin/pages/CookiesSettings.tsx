@@ -21,10 +21,11 @@ import {
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
-import { useRegisterSaveForm } from '../context/SaveContext'
+import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import { CookiesPreview } from '../components/CookiesPreview'
 import { CookieScannerCard } from '../components/cookies/CookieScannerCard'
 import type { CookiesSettings, CookieService } from '@/lib/types'
+import { Field, SwitchRow } from '../components/form'
 
 const FORM_ID = 'wr-form-cookies'
 
@@ -57,20 +58,28 @@ const FALLBACK_META: ServiceMeta = { Icon: IconCookie, color: 'var(--primary)', 
 
 export function CookiesSettings() {
   const [loading, setLoading] = useState(true)
-  const { setSaving } = useRegisterSaveForm(FORM_ID)
   const [services, setServices] = useState<ServiceWithCsv[]>([])
 
   const { register, handleSubmit, setValue, watch, reset, control } = useForm<FormValues>()
+  const { dirty, markClean } = useDirtyTracker({ form: watch(), services })
+  const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
+
+  const applySettings = useCallback((settings: CookiesSettings) => {
+    const { services: svc, ...rest } = settings
+    reset(rest as FormValues)
+    setServices((svc ?? []).map(s => ({ ...s, _cookies_csv: s.cookies.join(', ') })))
+    markClean()
+  }, [reset, markClean])
 
   const loadSettings = useCallback(async () => {
     const data = await api.get<{ settings: CookiesSettings }>('/settings/cookies')
-    const { services: svc, ...rest } = data.settings
-    reset(rest as FormValues)
-    setServices((svc ?? []).map(s => ({ ...s, _cookies_csv: s.cookies.join(', ') })))
-  }, [reset])
+    applySettings(data.settings)
+  }, [applySettings])
 
   useEffect(() => {
-    void loadSettings().finally(() => setLoading(false))
+    loadSettings()
+      .catch(e => toast.error('Impossible de charger les réglages', { description: e instanceof Error ? e.message : undefined }))
+      .finally(() => setLoading(false))
   }, [loadSettings])
 
   function updateService(index: number, field: keyof ServiceWithCsv, value: unknown) {
@@ -88,20 +97,15 @@ export function CookiesSettings() {
   }
 
   async function onSubmit(data: FormValues) {
-    setSaving(true)
-    try {
+    await runSave(async () => {
       const servicesForSubmit = services.map(({ _cookies_csv, ...s }) => ({
         ...s,
         cookies: _cookies_csv.split(',').map(c => c.trim()).filter(Boolean),
       }))
       const fullSettings: CookiesSettings = { ...(data as CookiesSettings), services: servicesForSubmit }
-      await api.put('/settings/cookies', { settings: fullSettings })
-      toast.success('Paramètres cookies enregistrés')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'enregistrement')
-    } finally {
-      setSaving(false)
-    }
+      const res = await api.put<{ settings: CookiesSettings }>('/settings/cookies', { settings: fullSettings })
+      applySettings(res.settings)
+    }, 'Réglages des cookies enregistrés')
   }
 
   if (loading) return <Spinner />
@@ -159,9 +163,9 @@ export function CookiesSettings() {
                 <CardDescription>Comment le bandeau interagit avec les visiteurs</CardDescription>
               </CardHeader>
               <CardContent className="divide-y divide-border/60 py-0">
-                <SwitchRow label="Consentement obligatoire" description="Bloque l'accès au site jusqu'au consentement" name="must_consent" watch={watch} setValue={setValue} />
-                <SwitchRow label="Bouton Tout accepter" description="Afficher le bouton d'acceptation globale" name="accept_all" watch={watch} setValue={setValue} />
-                <SwitchRow label="Activer par défaut" description="Les services sont activés par défaut (opt-out)" name="default" watch={watch} setValue={setValue} />
+                <SwitchRow label="Consentement obligatoire" description="Bloque l'accès au site jusqu'au consentement" checked={!!watch('must_consent')} onChange={v => setValue('must_consent', v as never)} />
+                <SwitchRow label="Bouton Tout accepter" description="Afficher le bouton d'acceptation globale" checked={!!watch('accept_all')} onChange={v => setValue('accept_all', v as never)} />
+                <SwitchRow label="Activer par défaut" description="Les services sont activés par défaut (opt-out)" checked={!!watch('default')} onChange={v => setValue('default', v as never)} />
               </CardContent>
             </Card>
 
@@ -171,8 +175,8 @@ export function CookiesSettings() {
                 <CardDescription>Aucune requête vers Google avant le choix du visiteur</CardDescription>
               </CardHeader>
               <CardContent className="divide-y divide-border/60 py-0">
-                <SwitchRow label="Bloquer les cartes Google Maps" description="Les cartes intégrées (iframe) ne se chargent qu'après acceptation du service « Google Maps » ; un encart propose de les afficher" name="block_google_maps" watch={watch} setValue={setValue} />
-                <SwitchRow label="Héberger les Google Fonts sur le site" description="Les polices Google du thème et de Breakdance sont copiées une fois sur le site puis servies depuis celui-ci : même rendu, sans requête vers Google" name="local_google_fonts" watch={watch} setValue={setValue} />
+                <SwitchRow label="Bloquer les cartes Google Maps" description="Les cartes intégrées (iframe) ne se chargent qu'après acceptation du service « Google Maps » ; un encart propose de les afficher" checked={!!watch('block_google_maps')} onChange={v => setValue('block_google_maps', v as never)} />
+                <SwitchRow label="Héberger les Google Fonts sur le site" description="Les polices Google du thème et de Breakdance sont copiées une fois sur le site puis servies depuis celui-ci : même rendu, sans requête vers Google" checked={!!watch('local_google_fonts')} onChange={v => setValue('local_google_fonts', v as never)} />
               </CardContent>
             </Card>
 
@@ -182,9 +186,9 @@ export function CookiesSettings() {
                 <CardDescription>Masquer certains boutons ou liens du bandeau</CardDescription>
               </CardHeader>
               <CardContent className="divide-y divide-border/60 py-0">
-                <SwitchRow label="Masquer le bouton « Tout refuser »" name="hide_decline_all" watch={watch} setValue={setValue} />
-                <SwitchRow label="Masquer le lien « En savoir plus »" name="hide_learn_more" watch={watch} setValue={setValue} />
-                <SwitchRow label="Masquer le toggle global" description="Le bouton qui active/désactive tout d'un coup" name="hide_toggle_all" watch={watch} setValue={setValue} />
+                <SwitchRow label="Masquer le bouton « Tout refuser »" checked={!!watch('hide_decline_all')} onChange={v => setValue('hide_decline_all', v as never)} />
+                <SwitchRow label="Masquer le lien « En savoir plus »" checked={!!watch('hide_learn_more')} onChange={v => setValue('hide_learn_more', v as never)} />
+                <SwitchRow label="Masquer le toggle global" description="Le bouton qui active/désactive tout d'un coup" checked={!!watch('hide_toggle_all')} onChange={v => setValue('hide_toggle_all', v as never)} />
               </CardContent>
             </Card>
 
@@ -194,10 +198,10 @@ export function CookiesSettings() {
                 <CardDescription>Affichage et organisation visuelle du bandeau</CardDescription>
               </CardHeader>
               <CardContent className="divide-y divide-border/60 py-0">
-                <SwitchRow label="Afficher comme modale" description="Centre le bandeau avec un overlay plein écran" name="notice_as_modal" watch={watch} setValue={setValue} />
-                <SwitchRow label="Grouper par finalité" description="Regroupe les services par catégorie dans la modale détails" name="group_by_purpose" watch={watch} setValue={setValue} />
-                <SwitchRow label="Inverser les boutons" description="Inverse l'ordre Accepter / Refuser" name="flip_buttons" watch={watch} setValue={setValue} />
-                <SwitchRow label="Autoriser le HTML dans les textes" description="Interprète les balises HTML des descriptions" name="html_texts" watch={watch} setValue={setValue} />
+                <SwitchRow label="Afficher comme modale" description="Centre le bandeau avec un overlay plein écran" checked={!!watch('notice_as_modal')} onChange={v => setValue('notice_as_modal', v as never)} />
+                <SwitchRow label="Grouper par finalité" description="Regroupe les services par catégorie dans la modale détails" checked={!!watch('group_by_purpose')} onChange={v => setValue('group_by_purpose', v as never)} />
+                <SwitchRow label="Inverser les boutons" description="Inverse l'ordre Accepter / Refuser" checked={!!watch('flip_buttons')} onChange={v => setValue('flip_buttons', v as never)} />
+                <SwitchRow label="Autoriser le HTML dans les textes" description="Interprète les balises HTML des descriptions" checked={!!watch('html_texts')} onChange={v => setValue('html_texts', v as never)} />
               </CardContent>
             </Card>
           </div>
@@ -530,7 +534,7 @@ export function CookiesSettings() {
               <CardDescription>Paramètres des défauts de consentement envoyés à Google avant toute interaction</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <SwitchRow label="Activer Google Consent Mode v2" name="gcm_enabled" watch={watch} setValue={setValue} />
+              <SwitchRow label="Activer Google Consent Mode v2" checked={!!watch('gcm_enabled')} onChange={v => setValue('gcm_enabled', v as never)} />
               <Separator />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {([
@@ -616,14 +620,6 @@ export function CookiesSettings() {
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      {children}
-    </div>
-  )
-}
 
 function OptionCard({ label, description, checked, onChange }: {
   label: string
@@ -649,32 +645,3 @@ function OptionCard({ label, description, checked, onChange }: {
   )
 }
 
-function SwitchRow({ label, description, name, watch, setValue }: {
-  label: string
-  description?: string
-  name: keyof FormValues
-  watch: ReturnType<typeof useForm<FormValues>>['watch']
-  setValue: ReturnType<typeof useForm<FormValues>>['setValue']
-}) {
-  const checked = !!watch(name)
-  return (
-    <label
-      className="group flex items-center justify-between gap-4 py-4 -mx-2 px-2 rounded-2xl cursor-pointer transition-colors hover:bg-muted/40"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-foreground">{label}</span>
-          {checked && (
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-              On
-            </span>
-          )}
-        </div>
-        {description && (
-          <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{description}</p>
-        )}
-      </div>
-      <Switch checked={checked} onCheckedChange={v => setValue(name, v as never)} />
-    </label>
-  )
-}

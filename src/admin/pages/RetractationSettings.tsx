@@ -4,60 +4,40 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import {
   IconSettings, IconShieldCheck, IconBell, IconExternalLink,
-  IconClipboardList, IconCode, IconAlertTriangle, IconPalette, IconPhoto, IconTrash,
+  IconClipboardList, IconCode, IconAlertTriangle, IconPalette, IconPhoto,
 } from '@tabler/icons-react'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
-import { openMediaPicker } from '@/lib/wp-media'
-import { useRegisterSaveForm } from '../context/SaveContext'
+import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import type { RetractationSettings as TRetractationSettings } from '@/lib/types'
+import { ColorField, Field, MediaField, SwitchRow } from '../components/form'
 
 const FORM_ID = 'wr-form-retractation'
 
 export function RetractationSettings() {
   const [loading, setLoading] = useState(true)
-  const { setSaving } = useRegisterSaveForm(FORM_ID)
   const { register, handleSubmit, setValue, watch, reset } = useForm<TRetractationSettings>()
+  const { dirty, markClean } = useDirtyTracker(watch())
+  const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   useEffect(() => {
     api.get<{ settings: TRetractationSettings }>('/settings/retractation')
-      .then(data => reset(data.settings))
+      .then(data => { reset(data.settings); markClean() })
+      .catch(e => toast.error('Impossible de charger les réglages', { description: e instanceof Error ? e.message : undefined }))
       .finally(() => setLoading(false))
-  }, [reset])
+  }, [reset, markClean])
 
   async function onSubmit(data: TRetractationSettings) {
-    setSaving(true)
-    try {
-      await api.put('/settings/retractation', { settings: data })
-      toast.success('Réglages enregistrés')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur lors de l\'enregistrement')
-    } finally {
-      setSaving(false)
-    }
+    await runSave(async () => {
+      const res = await api.put<{ settings: TRetractationSettings }>('/settings/retractation', { settings: data })
+      reset(res.settings)
+      markClean()
+    }, 'Réglages enregistrés')
   }
 
-  async function handleSelectLogo() {
-    try {
-      const attachment = await openMediaPicker({
-        title: 'Choisir le logo pour les emails',
-        button: { text: 'Utiliser ce logo' },
-      })
-      setValue('email_logo_id', attachment.id)
-      setValue('email_logo_url', attachment.url)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Impossible d\'ouvrir la médiathèque')
-    }
-  }
-
-  function handleClearLogo() {
-    setValue('email_logo_id', 0)
-    setValue('email_logo_url', '')
-  }
 
   if (loading) return <Spinner />
 
@@ -191,10 +171,14 @@ export function RetractationSettings() {
                 <IconPhoto size={13} />
                 Logo en en-tête
               </Label>
-              <LogoPicker
+              <MediaField
                 url={watch('email_logo_url')}
-                onPick={handleSelectLogo}
-                onClear={handleClearLogo}
+                pickerTitle="Choisir le logo pour les emails"
+                alt="Logo des emails"
+                onChange={att => {
+                  setValue('email_logo_id', att?.id ?? 0)
+                  setValue('email_logo_url', att?.url ?? '')
+                }}
               />
               <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
                 Format conseillé : PNG/SVG, hauteur ≤ 80px. Si vide, le nom du site est affiché en texte.
@@ -263,119 +247,6 @@ export function RetractationSettings() {
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      {children}
-    </div>
-  )
-}
 
-function SwitchRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string
-  description?: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <label className="flex items-start justify-between gap-3 py-2 cursor-pointer">
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-foreground">{label}</div>
-        {description && (
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
-        )}
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} className="mt-1 shrink-0" />
-    </label>
-  )
-}
 
-function ColorField({
-  label,
-  description,
-  value,
-  onChange,
-}: {
-  label: string
-  description?: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  const isValid = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
-  return (
-    <div className="space-y-2">
-      <div>
-        <Label className="text-xs text-muted-foreground">{label}</Label>
-        {description && (
-          <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={isValid ? value : '#0F766E'}
-          onChange={e => onChange(e.target.value)}
-          className="h-9 w-12 rounded border border-input cursor-pointer p-0.5 bg-background"
-          aria-label={label}
-        />
-        <Input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder="#0F766E"
-          className="font-mono text-sm"
-        />
-      </div>
-    </div>
-  )
-}
 
-function LogoPicker({
-  url,
-  onPick,
-  onClear,
-}: {
-  url: string
-  onPick: () => void
-  onClear: () => void
-}) {
-  if (!url) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onPick}
-        className="gap-1.5 w-full sm:w-auto"
-      >
-        <IconPhoto size={14} />
-        Choisir une image dans la médiathèque
-      </Button>
-    )
-  }
-
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
-      <div className="size-16 rounded-md bg-muted/40 ring-1 ring-border flex items-center justify-center overflow-hidden shrink-0">
-        <img src={url} alt="Logo email" className="max-h-full max-w-full object-contain" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-muted-foreground truncate font-mono">{url}</p>
-        <div className="flex gap-2 mt-2">
-          <Button type="button" variant="outline" size="sm" onClick={onPick} className="gap-1.5">
-            <IconPhoto size={13} />
-            Remplacer
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onClear} className="gap-1.5 text-muted-foreground hover:text-destructive">
-            <IconTrash size={13} />
-            Retirer
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}

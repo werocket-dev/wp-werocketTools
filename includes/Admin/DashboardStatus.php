@@ -7,6 +7,7 @@
 
 namespace WeRocket\Tools\Admin;
 
+use WeRocket\Tools\Modules\Cookies\LegalPages;
 use WeRocket\Tools\Modules\Cookies\Scanner\ScanStorage;
 use WeRocket\Tools\Modules\ModuleManager;
 
@@ -15,10 +16,26 @@ class DashboardStatus {
     /** Un scan resté « running » au-delà de ce délai est considéré bloqué. */
     private const STUCK_SCAN_AFTER = HOUR_IN_SECONDS;
 
+    /** Bloque la mise en ligne (juridique, sécurité). */
+    public const BLOCKING = 'blocking';
+    /** À faire, sans bloquer la mise en ligne. */
+    public const TODO = 'todo';
+
     private ModuleManager $module_manager;
+    private SiteChecks $site_checks;
 
     public function __construct(ModuleManager $module_manager) {
         $this->module_manager = $module_manager;
+        $this->site_checks    = new SiteChecks();
+    }
+
+    /** Seulement les problèmes bloquants (accueil WordPress, notice de l'admin). */
+    public function blocking_alerts(): array {
+        $active = array_keys($this->module_manager->get_active_modules());
+        return array_values(array_filter(
+            $this->alerts($active),
+            static fn(array $a): bool => $a['severity'] === self::BLOCKING
+        ));
     }
 
     public function get(): array {
@@ -38,6 +55,7 @@ class DashboardStatus {
                 'total'  => count($all),
             ],
             'alerts'      => $this->alerts(array_keys($active)),
+            'preview'     => $this->site_checks->preview_link(),
         ];
     }
 
@@ -57,6 +75,13 @@ class DashboardStatus {
         $alerts = [];
         $is = static fn(string $id): bool => in_array($id, $active_ids, true);
 
+        foreach ($this->site_checks->problems() as $p) {
+            $alerts[] = $this->alert($p['id'], '', $p['title'], $p['hint'], $p['action'], '', self::BLOCKING, $p['url'], $p['fix']);
+        }
+        foreach ($this->site_checks->todos() as $p) {
+            $alerts[] = $this->alert($p['id'], '', $p['title'], $p['hint'], $p['action'], '', self::TODO, $p['url'], $p['fix']);
+        }
+
         if ($is('cookies')) {
             array_push($alerts, ...$this->cookies_alerts($is('company_info')));
         }
@@ -66,7 +91,7 @@ class DashboardStatus {
                 $alerts[] = $this->alert('reviews_place_id', 'google_reviews',
                     __('Renseignez l\'identifiant de votre fiche Google', 'werocket-tools'),
                     __('Sans Place ID, aucun avis ne peut être affiché.', 'werocket-tools'),
-                    __('Configurer', 'werocket-tools'));
+                    __('Configurer', 'werocket-tools'), '', self::TODO);
             }
         }
         if ($is('company_info')) {
@@ -80,7 +105,7 @@ class DashboardStatus {
                     $agency_cleared
                         ? __('Les informations de l\'agence héritées du site modèle ont été retirées : saisissez le SIRET du client, il sera l\'éditeur des mentions légales et le responsable du traitement.', 'werocket-tools')
                         : __('Elles alimentent les mentions légales et la politique de confidentialité.', 'werocket-tools'),
-                    __('Compléter', 'werocket-tools'));
+                    __('Renseigner la société', 'werocket-tools'), '', self::BLOCKING);
             }
         }
 
@@ -90,7 +115,7 @@ class DashboardStatus {
                 $alerts[] = $this->alert($id . '_woocommerce', $id,
                     __('WooCommerce n\'est pas actif', 'werocket-tools'),
                     __('Ce module reste inopérant tant que WooCommerce n\'est pas activé.', 'werocket-tools'),
-                    __('Voir', 'werocket-tools'));
+                    __('Voir', 'werocket-tools'), '', self::TODO);
             }
         }
         if ($is('click_collect') && $woo_active) {
@@ -100,7 +125,7 @@ class DashboardStatus {
                 $alerts[] = $this->alert('click_collect_locations', 'click_collect',
                     __('Ajoutez un lieu de retrait actif', 'werocket-tools'),
                     __('Le Clic & Collect n\'est pas proposé au checkout sans lieu actif.', 'werocket-tools'),
-                    __('Ajouter', 'werocket-tools'));
+                    __('Ajouter', 'werocket-tools'), '', self::TODO);
             }
         }
 
@@ -110,15 +135,18 @@ class DashboardStatus {
     private function cookies_alerts(bool $company_info_active): array {
         $alerts   = [];
         $settings = $this->settings('cookies');
-        $texts    = (array) ($settings['texts'] ?? []);
 
-        if (trim((string) ($texts['privacy_policy_url'] ?? '')) === '' || trim((string) ($texts['imprint_url'] ?? '')) === '') {
+        $legal   = LegalPages::resolve($settings);
+        $missing = array_keys(array_filter($legal, static fn(array $page): bool => $page['url'] === ''));
+        if ($missing) {
             $alerts[] = $this->alert('cookies_legal_links', 'cookies',
-                __('Liez votre politique de confidentialité et vos mentions légales au bandeau', 'werocket-tools'),
-                $company_info_active
-                    ? __('Les pages peuvent être générées depuis Infos société.', 'werocket-tools')
-                    : __('Renseignez leurs URL dans les textes du bandeau.', 'werocket-tools'),
-                __('Lier les pages', 'werocket-tools'), 'texts');
+                count($missing) === 2
+                    ? __('Aucune page de confidentialité ni de mentions légales pour le bandeau cookies', 'werocket-tools')
+                    : ($missing[0] === 'privacy'
+                        ? __('Aucune page de politique de confidentialité pour le bandeau cookies', 'werocket-tools')
+                        : __('Aucune page de mentions légales pour le bandeau cookies', 'werocket-tools')),
+                __('Le bandeau doit permettre de lire ces pages avant de choisir. Créez-les (elles peuvent afficher les textes d\'Infos société), elles seront liées automatiquement.', 'werocket-tools'),
+                __('Créer la page', 'werocket-tools'), '', self::BLOCKING, admin_url('post-new.php?post_type=page'));
         }
 
         $stuck = array_filter(
@@ -136,7 +164,7 @@ class DashboardStatus {
                     wp_date('j F', $oldest)
                 ),
                 __('Relancez un scan pour détecter les nouveaux traceurs.', 'werocket-tools'),
-                __('Relancer', 'werocket-tools'), 'services');
+                __('Relancer', 'werocket-tools'), 'services', self::TODO);
         }
 
         $prechecked = array_filter(
@@ -147,7 +175,7 @@ class DashboardStatus {
             $alerts[] = $this->alert('cookies_prechecked', 'cookies',
                 __('Les services sont pré-cochés par défaut', 'werocket-tools'),
                 __('Le RGPD exige un consentement actif du visiteur.', 'werocket-tools'),
-                __('Corriger', 'werocket-tools'), !empty($settings['default']) ? 'behavior' : 'services');
+                __('Corriger', 'werocket-tools'), !empty($settings['default']) ? 'behavior' : 'services', self::BLOCKING);
         }
 
         return $alerts;
@@ -158,8 +186,14 @@ class DashboardStatus {
         return $module ? $module->get_settings() : [];
     }
 
-    /** $section : sous-onglet de la page du module à ouvrir (paramètre ?section=). */
-    private function alert(string $id, string $module, string $title, string $hint, string $action, string $section = ''): array {
-        return compact('id', 'module', 'title', 'hint', 'action', 'section');
+    /**
+     * $module   : module concerné ('' = réglage du site, hors modules).
+     * $section  : sous-onglet de la page du module à ouvrir (paramètre ?section=).
+     * $severity : self::BLOCKING ou self::TODO.
+     * $url      : lien vers un autre écran de l'admin WordPress ('' = page du module).
+     * $fix      : correction faite par le plugin en un clic ('' = aucune).
+     */
+    private function alert(string $id, string $module, string $title, string $hint, string $action, string $section, string $severity, string $url = '', string $fix = ''): array {
+        return compact('id', 'module', 'title', 'hint', 'action', 'section', 'severity', 'url', 'fix');
     }
 }

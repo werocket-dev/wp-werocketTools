@@ -56,6 +56,9 @@ class Plugin {
     private function init_admin(): void {
         $admin_menu = new AdminMenu($this->module_manager);
         $admin_menu->init();
+
+        (new \WeRocket\Tools\Admin\SiteChecks())->init();
+        (new \WeRocket\Tools\Admin\AdminAlerts($this->module_manager))->init();
     }
 
     public function get_module_manager(): ModuleManager {

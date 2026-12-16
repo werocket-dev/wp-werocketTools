@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -16,11 +15,12 @@ import {
 } from '@tabler/icons-react'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
-import { useRegisterSaveForm } from '../context/SaveContext'
+import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import type {
   ClickCollectSettings as TClickCollectSettings, ClickCollectLocation,
   DayKey, CCDaySchedule, CCTimeSlot,
 } from '@/lib/types'
+import { ColorField, Field, SwitchRow } from '../components/form'
 
 const FORM_ID = 'wr-form-click-collect'
 
@@ -61,9 +61,10 @@ function newLocation(): ClickCollectLocation {
 
 export function ClickCollectSettings() {
   const [loading, setLoading] = useState(true)
-  const { setSaving } = useRegisterSaveForm(FORM_ID)
   const { register, handleSubmit, control, setValue, watch, reset } =
     useForm<TClickCollectSettings>({ defaultValues: undefined })
+  const { dirty, markClean } = useDirtyTracker(watch())
+  const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   const { fields: locationFields, append: appendLocation, remove: removeLocation } = useFieldArray({
     control, name: 'locations', keyName: '_key',
@@ -71,20 +72,17 @@ export function ClickCollectSettings() {
 
   useEffect(() => {
     api.get<{ settings: TClickCollectSettings }>('/settings/click_collect')
-      .then(data => reset(data.settings))
+      .then(data => { reset(data.settings); markClean() })
+      .catch(e => toast.error('Impossible de charger les réglages', { description: e instanceof Error ? e.message : undefined }))
       .finally(() => setLoading(false))
-  }, [reset])
+  }, [reset, markClean])
 
   async function onSubmit(data: TClickCollectSettings) {
-    setSaving(true)
-    try {
-      await api.put('/settings/click_collect', { settings: data })
-      toast.success('Réglages enregistrés')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur')
-    } finally {
-      setSaving(false)
-    }
+    await runSave(async () => {
+      const res = await api.put<{ settings: TClickCollectSettings }>('/settings/click_collect', { settings: data })
+      reset(res.settings)
+      markClean()
+    })
   }
 
   if (loading) return <Spinner />
@@ -149,31 +147,31 @@ export function ClickCollectSettings() {
         <CardContent className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <ColorRow
+              <ColorField
                 label="Couleur d'accent"
                 description="Jour sélectionné, créneau actif, badges numérotés."
                 value={watch('accent_color') ?? '#0F766E'}
                 onChange={v => setValue('accent_color', v)}
               />
-              <ColorRow
+              <ColorField
                 label="Texte sur accent"
                 description="Couleur du chiffre dans le pavé sélectionné."
                 value={watch('accent_text_color') ?? '#FFFFFF'}
                 onChange={v => setValue('accent_text_color', v)}
               />
-              <ColorRow
+              <ColorField
                 label="Fond du panneau"
                 description="Arrière-plan du bloc « Retrait en magasin »."
                 value={watch('panel_bg_color') ?? '#FAF8F4'}
                 onChange={v => setValue('panel_bg_color', v)}
               />
-              <ColorRow
+              <ColorField
                 label="Bordures"
                 description="Contour du panneau et du calendrier."
                 value={watch('panel_border_color') ?? '#E7E1D5'}
                 onChange={v => setValue('panel_border_color', v)}
               />
-              <ColorRow
+              <ColorField
                 label="Couleur du texte"
                 description="Texte principal."
                 value={watch('text_color') ?? '#1F2A37'}
@@ -480,71 +478,8 @@ function bumpTime(hhmm: string, hours: number): string {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      {children}
-    </div>
-  )
-}
 
-function SwitchRow({
-  label, description, checked, onChange,
-}: {
-  label: string
-  description?: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <label className="flex items-start justify-between gap-3 py-2 cursor-pointer">
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-foreground">{label}</div>
-        {description && (
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
-        )}
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} className="mt-1 shrink-0" />
-    </label>
-  )
-}
 
-function ColorRow({
-  label, description, value, onChange,
-}: {
-  label: string
-  description?: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  const isValid = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
-  return (
-    <div className="space-y-1.5">
-      <div>
-        <Label className="text-xs text-muted-foreground">{label}</Label>
-        {description && (
-          <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={isValid ? value : '#0F766E'}
-          onChange={e => onChange(e.target.value)}
-          className="h-9 w-12 rounded border border-input cursor-pointer p-0.5 bg-background"
-          aria-label={label}
-        />
-        <Input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder="#0F766E"
-          className="font-mono text-sm"
-        />
-      </div>
-    </div>
-  )
-}
 
 function CalendarPreview({
   accent, accentText, panelBg, panelBorder, text,

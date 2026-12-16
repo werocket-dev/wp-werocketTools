@@ -5,7 +5,8 @@ import { TabsNav } from './components/TabsNav'
 import { GlobalSaveButton } from './components/GlobalSaveButton'
 import { PageHeader } from './components/PageHeader'
 import { StatusBadge } from './components/StatusBadge'
-import { SaveProvider } from './context/SaveContext'
+import { SaveProvider, useSaveContext } from './context/SaveContext'
+import { ModuleSwitch } from './components/ModuleSwitch'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Dashboard } from './pages/Dashboard'
 import { CookiesSettings } from './pages/CookiesSettings'
@@ -16,7 +17,7 @@ import { CompanyInfoSettings } from './pages/CompanyInfoSettings'
 import { api } from '@/lib/api'
 import type { Module } from '@/lib/types'
 import { ModuleIcon } from '@/lib/module-icons'
-import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
+import { IconAlertTriangle, IconInfoCircle, IconLoader2 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -25,6 +26,15 @@ function getTab(): string {
 }
 
 export function App() {
+  return (
+    <SaveProvider>
+      <AppShell />
+    </SaveProvider>
+  )
+}
+
+function AppShell() {
+  const { confirmLeave } = useSaveContext()
   const [modules, setModules] = useState<Module[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -48,6 +58,10 @@ export function App() {
 
   /** `section` : sous-onglet à ouvrir sur la page du module (lu au montage via ?section=). */
   function navigate(newTab: string, section?: string) {
+    confirmLeave(() => go(newTab, section))
+  }
+
+  function go(newTab: string, section?: string) {
     const url = new URL(window.location.href)
     url.searchParams.set('tab', newTab)
     if (section) url.searchParams.set('section', section)
@@ -55,6 +69,13 @@ export function App() {
     window.history.pushState({}, '', url)
     setTab(newTab)
   }
+
+  // Boutons Précédent / Suivant du navigateur.
+  useEffect(() => {
+    const onPop = () => setTab(getTab())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   function handleToggle(id: string, active: boolean) {
     setModules(prev => prev.map(m => m.id === id ? { ...m, active } : m))
@@ -64,7 +85,7 @@ export function App() {
   const currentModule = modules.find(m => m.id === tab)
 
   return (
-    <SaveProvider>
+    <>
       <div id="werocket-app" className="werocket-wrap min-h-[calc(100vh-32px)] bg-background">
         <Header>
           {!loading && <TabsNav modules={modules} currentTab={tab} onNavigate={navigate} />}
@@ -73,7 +94,7 @@ export function App() {
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <IconLoader2 size={20} className="animate-spin" />
-            <span className="text-sm">Chargement...</span>
+            <span className="text-sm">Chargement…</span>
           </div>
         ) : (
           <>
@@ -95,8 +116,16 @@ export function App() {
                         ? <StatusBadge>Actif</StatusBadge>
                         : <StatusBadge tone="neutral">Inactif</StatusBadge>}
                       description={currentModule.description}
-                      actions={<GlobalSaveButton />}
+                      actions={<>
+                        <ModuleSwitch module={currentModule} onToggle={handleToggle} />
+                        <GlobalSaveButton />
+                      </>}
                     />
+                  )}
+                  {currentModule && !currentModule.active && (
+                    <div className="px-4 pt-6 sm:px-8">
+                      <InactiveNotice name={currentModule.name} />
+                    </div>
                   )}
                   <div className="px-4 pt-7 pb-12 sm:px-8">
                     {tab === 'cookies' && <CookiesSettings />}
@@ -113,7 +142,19 @@ export function App() {
 
         <Toaster richColors position="bottom-right" />
       </div>
-    </SaveProvider>
+    </>
+  )
+}
+
+function InactiveNotice({ name }: { name: string }) {
+  return (
+    <div role="status" className="flex items-start gap-3 rounded-2xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+      <IconInfoCircle size={18} className="mt-0.5 shrink-0" />
+      <p>
+        <span className="font-medium text-foreground">{name} est désactivé.</span>{' '}
+        Vous pouvez préparer ses réglages : ils ne s'appliqueront sur le site qu'une fois le module activé (interrupteur en haut à droite).
+      </p>
+    </div>
   )
 }
 

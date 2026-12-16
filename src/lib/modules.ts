@@ -31,12 +31,3 @@ export const MODULE_GROUPS: ModuleGroup[] = [
     description: 'Outils dédiés à la boutique : retrait en magasin et rétractation',
   },
 ]
-
-const REPO_URL = 'https://github.com/blablaa-lab/we-wp-werocketTools'
-
-export const LINKS = {
-  documentation: `${REPO_URL}#readme`,
-  support: 'https://werocket.fr/contact',
-  shopNotify: 'https://werocket.fr/contact',
-  releaseNotes: (version: string) => `${REPO_URL}/releases/tag/v${version}`,
-}

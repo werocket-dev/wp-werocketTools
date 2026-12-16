@@ -10,7 +10,7 @@ import {
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import { RatingBadgeView } from '@/frontend/reviews/RatingBadge'
-import { ColorField } from './CustomizationPanel'
+import { ColorField } from '../form'
 import type { ReviewsMeta, ReviewsSettings } from '@/lib/types'
 
 interface Props {

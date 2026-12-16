@@ -1,13 +1,11 @@
 import type { UseFormWatch, UseFormSetValue } from 'react-hook-form'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Button } from '@/components/ui/button'
 import {
-  IconPalette, IconTypography, IconStar, IconUserCircle, IconBrandGoogle, IconRestore,
-} from '@tabler/icons-react'
+  IconPalette, IconTypography, IconStar, IconUserCircle, IconBrandGoogle, } from '@tabler/icons-react'
 import { FigmaSlider } from '../layout-builder/FigmaSlider'
 import type { ReviewsSettings } from '@/lib/types'
+import { ColorField } from '../form'
 
 interface Props {
   watch: UseFormWatch<ReviewsSettings>
@@ -83,61 +81,3 @@ export function CustomizationPanel({ watch, setValue }: Props) {
   )
 }
 
-/**
- * Champ couleur avec mode « Auto » : valeur vide = couleur par défaut
- * du template, le bouton Restore revient à ce mode.
- * Exporté pour réutilisation (panneau Badge note Google).
- */
-export function ColorField({
-  label,
-  icon,
-  fallback,
-  value,
-  onChange,
-}: {
-  label: string
-  icon: React.ReactNode
-  fallback: string
-  value: string
-  onChange: (v: string) => void
-}) {
-  const isAuto = value === ''
-  const isValid = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
-
-  return (
-    <div className="space-y-2">
-      <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {icon}
-        {label}
-        {isAuto && <span className="text-[10px] uppercase tracking-wide bg-muted px-1.5 py-0.5 rounded-md">Auto</span>}
-      </Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={isValid ? value : fallback}
-          onChange={e => onChange(e.target.value)}
-          className="h-9 w-12 rounded border border-input cursor-pointer p-0.5 bg-background"
-          aria-label={label}
-        />
-        <Input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={`Auto (${fallback})`}
-          className="font-mono text-sm flex-1"
-        />
-        {!isAuto && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange('')}
-            title="Revenir à la couleur par défaut du template"
-            className="shrink-0 px-2"
-          >
-            <IconRestore size={14} />
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}
