@@ -68,10 +68,15 @@ class VariableResolver {
             if ($url) $logo_url = $url;
         }
 
+        // Nom commercial vide → raison sociale : sinon les phrases « {company.commercial_name}
+        // s'engage… » des pages légales commencent par un blanc.
+        $commercial = trim((string) ($s['commercial_name'] ?? ''));
+        if ($commercial === '') $commercial = (string) ($s['name'] ?? '');
+
         return [
             'name'            => (string) ($s['name'] ?? ''),
-            'commercial_name' => (string) ($s['commercial_name'] ?? ''),
-            'legal_form'      => (string) ($s['legal_form'] ?? ''),
+            'commercial_name' => $commercial,
+            'legal_form'      => SireneClient::legal_form_label((string) ($s['legal_form'] ?? '')),
             'siren'           => (string) ($s['siren'] ?? ''),
             'siret'           => (string) ($s['siret'] ?? ''),
             'capital'         => (string) ($s['capital'] ?? ''),

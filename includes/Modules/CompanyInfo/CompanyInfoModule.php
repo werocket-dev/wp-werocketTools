@@ -19,6 +19,10 @@ class CompanyInfoModule extends AbstractModule {
         new Shortcodes($this);
         new RestApi($this);
 
+        // L'éditeur des pages légales doit être le client, jamais l'agence
+        // (identité héritée du site modèle, anciens textes AF Media).
+        new LegalIdentityGuard($this);
+
         // Enregistre le CPT singleton "werocket_company" mirror des settings.
         // Le post est créé/mis à jour automatiquement à chaque save (cf.
         // override save_settings ci-dessous).

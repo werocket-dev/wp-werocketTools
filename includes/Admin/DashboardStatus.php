@@ -72,9 +72,14 @@ class DashboardStatus {
         if ($is('company_info')) {
             $company = $this->settings('company_info');
             if (trim((string) ($company['siret'] ?? '')) === '' || trim((string) ($company['name'] ?? '')) === '') {
+                $agency_cleared = (bool) get_option(\WeRocket\Tools\Modules\CompanyInfo\LegalIdentityGuard::CLEARED_OPTION);
                 $alerts[] = $this->alert('company_identity', 'company_info',
-                    __('Complétez les informations de votre société', 'werocket-tools'),
-                    __('Elles alimentent les mentions légales et la politique de confidentialité.', 'werocket-tools'),
+                    $agency_cleared
+                        ? __('Renseignez la société du client', 'werocket-tools')
+                        : __('Complétez les informations de votre société', 'werocket-tools'),
+                    $agency_cleared
+                        ? __('Les informations de l\'agence héritées du site modèle ont été retirées : saisissez le SIRET du client, il sera l\'éditeur des mentions légales et le responsable du traitement.', 'werocket-tools')
+                        : __('Elles alimentent les mentions légales et la politique de confidentialité.', 'werocket-tools'),
                     __('Compléter', 'werocket-tools'));
             }
         }

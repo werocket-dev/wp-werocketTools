@@ -74,7 +74,7 @@ class SireneClient {
 
         $name = (string) ($r['nom_complet'] ?? $r['nom_raison_sociale'] ?? '');
         $commercial = (string) ($r['nom_commercial'] ?? '');
-        $legal_form = (string) ($r['nature_juridique'] ?? '');
+        $legal_form = self::legal_form_label((string) ($r['nature_juridique'] ?? ''));
         $siren = (string) ($r['siren'] ?? '');
         $siret = (string) ($siege['siret'] ?? '');
 
@@ -123,6 +123,32 @@ class SireneClient {
             'country'       => 'France',
             'rcs'           => $siren !== '' ? trim('RCS ' . (string) ($siege['libelle_commune'] ?? '') . ' ' . $siren) : '',
         ];
+    }
+
+    /**
+     * L'API renvoie la catégorie juridique INSEE (« 5710 »), qui s'affichait
+     * telle quelle dans les mentions légales. Formes les plus courantes ; un
+     * code inconnu est renvoyé inchangé (à compléter à la main dans l'admin).
+     */
+    public static function legal_form_label(string $value): string {
+        $code = trim($value);
+        if (!preg_match('/^\d{4}$/', $code)) return $value;
+
+        $exact = [
+            '1000' => 'Entreprise individuelle',
+            '5202' => 'SNC',
+            '5306' => 'SCS',
+            '5498' => 'EURL',
+            '5499' => 'SARL',
+            '5710' => 'SAS',
+            '5720' => 'SASU',
+            '6540' => 'SCI',
+            '9220' => 'Association déclarée',
+        ];
+        if (isset($exact[$code])) return $exact[$code];
+
+        $by_prefix = ['54' => 'SARL', '55' => 'SA', '56' => 'SA', '57' => 'SAS', '65' => 'Société civile', '92' => 'Association'];
+        return $by_prefix[substr($code, 0, 2)] ?? $value;
     }
 
 }
