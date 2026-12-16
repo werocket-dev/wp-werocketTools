@@ -231,6 +231,7 @@ export interface CookiesSettings {
   cookie_domain: string
   storage_method: StorageMethod
   block_google_maps: boolean
+  local_google_fonts: boolean
   must_consent: boolean
   accept_all: boolean
   hide_decline_all: boolean

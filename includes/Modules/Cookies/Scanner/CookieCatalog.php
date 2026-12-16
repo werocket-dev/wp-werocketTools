@@ -239,6 +239,17 @@ class CookieCatalog {
                 'cookies'     => ['VISITOR_INFO1_LIVE', 'YSC', 'PREF', '__Secure-YEC', '__Secure-3PSID', '__Secure-3PAPISID', '__Secure-3PSIDCC', 'LOGIN_INFO', 'wide', 'SOCS', 'VISITOR_PRIVACY_METADATA'],
                 'domains'     => ['youtube.com', 'youtube-nocookie.com', 'ytimg.com'],
             ],
+            // Avant reCAPTCHA : `maps.gstatic.com` matcherait sinon son domaine `gstatic.com`.
+            'google-maps' => [
+                'title'       => 'Google Maps',
+                'provider'    => 'Google LLC',
+                'purpose'     => self::PURPOSE_MARKETING,
+                'description' => 'Affichage des cartes Google Maps intégrées au site. Google peut déposer des cookies et collecter des données de navigation.',
+                // Cookies posés sur google.com (invisibles depuis le site) et partagés avec
+                // d'autres services Google (NID ↔ reCAPTCHA) : détection par domaine uniquement.
+                'cookies'     => [],
+                'domains'     => ['maps.googleapis.com', 'maps.gstatic.com'],
+            ],
             'vimeo' => [
                 'title'       => 'Vimeo',
                 'provider'    => 'Vimeo, Inc.',

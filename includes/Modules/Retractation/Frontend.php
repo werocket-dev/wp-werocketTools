@@ -41,11 +41,12 @@ class Frontend {
             return;
         }
 
+        // Inter servie depuis le plugin : pas d'appel à Google Fonts avant consentement.
         wp_enqueue_style(
             'wr-retractation-fonts',
-            'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+            WEROCKET_TOOLS_PLUGIN_URL . 'assets/css/inter.css',
             [],
-            null
+            WEROCKET_TOOLS_VERSION
         );
 
         wp_enqueue_style(

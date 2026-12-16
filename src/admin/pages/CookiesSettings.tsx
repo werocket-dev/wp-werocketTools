@@ -167,11 +167,12 @@ export function CookiesSettings() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="font-bold">Contenus intégrés</CardTitle>
-                <CardDescription>Contenus tiers chargés uniquement après consentement</CardDescription>
+                <CardTitle className="font-bold">Contenus tiers</CardTitle>
+                <CardDescription>Aucune requête vers Google avant le choix du visiteur</CardDescription>
               </CardHeader>
               <CardContent className="divide-y divide-border/60 py-0">
                 <SwitchRow label="Bloquer les cartes Google Maps" description="Les cartes intégrées (iframe) ne se chargent qu'après acceptation du service « Google Maps » ; un encart propose de les afficher" name="block_google_maps" watch={watch} setValue={setValue} />
+                <SwitchRow label="Héberger les Google Fonts sur le site" description="Les polices Google du thème et de Breakdance sont copiées une fois sur le site puis servies depuis celui-ci : même rendu, sans requête vers Google" name="local_google_fonts" watch={watch} setValue={setValue} />
               </CardContent>
             </Card>
 

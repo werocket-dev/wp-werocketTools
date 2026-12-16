@@ -19,6 +19,9 @@ class CookiesModule extends AbstractModule {
     protected string $icon = '<svg class="w-6 h-6 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
     protected string $option_key = 'werocket_cookies_settings';
 
+    /** Version de Klaro embarquée dans assets/lib/klaro/ (identique à cdn.kiprotect.com/klaro/v0.7). */
+    private const KLARO_VERSION = '0.7.22';
+
     public function init(): void {
         if (!is_admin()) {
             add_action('wp_head', [$this, 'render_google_consent_default'], 1);
@@ -26,7 +29,7 @@ class CookiesModule extends AbstractModule {
             add_action('wp_head', [$this, 'render_klaro_script'], 3);
             add_action('wp_footer', [$this, 'render_klaro_container'], 1);
             add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
-            add_action('template_redirect', [$this, 'start_google_maps_buffer'], 0);
+            add_action('template_redirect', [$this, 'start_frontend_buffer'], 0);
         }
 
         add_shortcode('werocket_cookie_settings', [$this, 'render_cookie_settings_shortcode']);
@@ -182,29 +185,59 @@ class CookiesModule extends AbstractModule {
     }
 
     /**
-     * Démarre un tampon de sortie sur le front pour réécrire les iframes
-     * Google Maps avant envoi : `src` devient `data-src` et `data-name`
-     * rattache l'iframe au service Klaro. Klaro n'injecte la vraie URL
-     * qu'après consentement et affiche d'ici là son encart contextuel.
+     * Démarre un tampon de sortie sur le front pour que rien de tiers ne parte
+     * avant le consentement :
+     * - iframes Google Maps : `src` devient `data-src` et `data-name` rattache
+     *   l'iframe au service Klaro, qui n'injecte la vraie URL qu'après
+     *   consentement et affiche d'ici là son encart contextuel ;
+     * - Google Fonts : feuilles remplacées par une copie locale
+     *   (GoogleFontsLocalizer), preconnect / dns-prefetch retirés.
      */
-    public function start_google_maps_buffer(): void {
-        if (empty($this->get_settings()['block_google_maps'])) return;
+    public function start_frontend_buffer(): void {
+        $this->buffer_maps  = $this->should_block_google_maps();
+        $this->buffer_fonts = $this->should_localize_google_fonts();
+        if (!$this->buffer_maps && !$this->buffer_fonts) return;
         if (is_admin() || wp_doing_ajax() || wp_is_json_request() || is_feed() || is_embed() || is_customize_preview()) return;
         if (defined('REST_REQUEST') && REST_REQUEST) return;
         // Éditeurs visuels : ne pas bloquer la carte pendant l'édition.
         foreach (['breakdance', 'breakdance_iframe', 'elementor-preview', 'fl_builder', 'et_fb', 'bricks'] as $param) {
             if (isset($_GET[$param])) return; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         }
-        if (!apply_filters('werocket_cookies_block_google_maps', true)) return;
 
-        ob_start([$this, 'rewrite_google_maps_iframes']);
+        ob_start([$this, 'rewrite_frontend_html']);
+    }
+
+    private bool $buffer_maps = false;
+    private bool $buffer_fonts = false;
+
+    private function should_block_google_maps(): bool {
+        return !empty($this->get_settings()['block_google_maps'])
+            && apply_filters('werocket_cookies_block_google_maps', true);
+    }
+
+    private function should_localize_google_fonts(): bool {
+        return !empty($this->get_settings()['local_google_fonts'])
+            && apply_filters('werocket_cookies_local_google_fonts', true);
+    }
+
+    /**
+     * Callback du tampon de sortie front.
+     */
+    public function rewrite_frontend_html(string $html, int $phase = 0): string {
+        if ($this->buffer_maps) {
+            $html = $this->rewrite_google_maps_iframes($html);
+        }
+        if ($this->buffer_fonts) {
+            $html = (new GoogleFontsLocalizer())->rewrite_html($html);
+        }
+        return $html;
     }
 
     /**
      * Callback du tampon : réécrit chaque <iframe> pointant vers Google Maps.
      * Les iframes déjà prises en charge (attribut data-name) sont laissées telles quelles.
      */
-    public function rewrite_google_maps_iframes(string $html, int $phase = 0): string {
+    public function rewrite_google_maps_iframes(string $html): string {
         if (stripos($html, '<iframe') === false) return $html;
 
         $result = preg_replace_callback('/<iframe\b[^>]*>/i', function (array $m): string {
@@ -291,6 +324,8 @@ class CookiesModule extends AbstractModule {
 
             // Contenus intégrés : iframes Google Maps bloquées jusqu'au consentement
             'block_google_maps' => true,
+            // Google Fonts servies depuis le site (aucune requête vers Google)
+            'local_google_fonts' => true,
 
             // Appearance
             'theme' => 'light', // light, dark, custom
@@ -523,6 +558,7 @@ class CookiesModule extends AbstractModule {
             'storage_method' => in_array($data['storage_method'] ?? '', $allowed_storage, true) ? $data['storage_method'] : 'cookie',
             // Absent du payload (ancienne interface) = conserver l'activation par défaut.
             'block_google_maps' => array_key_exists('block_google_maps', $data) ? !empty($data['block_google_maps']) : true,
+            'local_google_fonts' => array_key_exists('local_google_fonts', $data) ? !empty($data['local_google_fonts']) : true,
 
             // Appearance (strict whitelists)
             'theme' => in_array($data['theme'] ?? '', $allowed_themes, true) ? $data['theme'] : 'light',
@@ -643,7 +679,8 @@ class CookiesModule extends AbstractModule {
     public function enqueue_frontend_assets(): void {
         $settings = $this->get_settings();
 
-        wp_enqueue_style('klaro', 'https://cdn.kiprotect.com/klaro/v0.7/klaro.min.css', [], '0.7.0');
+        // Klaro servi depuis le plugin : un CDN tiers recevrait l'IP du visiteur avant tout consentement.
+        wp_enqueue_style('klaro', WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.min.css', [], self::KLARO_VERSION);
         ViteAssets::enqueue_entry('frontend/cookies/main.tsx', 'werocket-cookies');
 
         // Pass full settings to React banner (strip server-only callback strings)
@@ -674,7 +711,7 @@ class CookiesModule extends AbstractModule {
 [data-type="placeholder"][data-name]{height:100%;min-height:300px}
 [data-type="placeholder"][data-name] .klaro.cm-as-context-notice,[data-type="placeholder"][data-name] .context-notice{height:100%;min-height:inherit;box-sizing:border-box}
 [data-type="placeholder"][data-name] .context-notice{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem;padding:1.5rem}</style>
-<script defer src="https://cdn.kiprotect.com/klaro/v0.7/klaro.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="<?php echo esc_url(WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.js?ver=' . self::KLARO_VERSION); ?>"></script>
 <script>
 (function(){
     var dispatch = function(name){ document.dispatchEvent(new CustomEvent(name)); };
