@@ -53,6 +53,12 @@ class RestApi {
             ],
         ]);
 
+        register_rest_route($namespace, '/pages', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'list_pages'],
+            'permission_callback' => [$this, 'require_admin'],
+        ]);
+
         register_rest_route($namespace, '/modules/(?P<id>[a-z0-9_]+)/toggle', [
             'methods'             => 'POST',
             'callback'            => [$this, 'toggle_module'],
@@ -151,6 +157,16 @@ class RestApi {
                 'id' => ['sanitize_callback' => fn($v) => preg_replace('/[^a-z0-9_-]/', '', (string)$v)],
             ],
         ]);
+    }
+
+    /** Pages publiées, pour choisir une page légale. */
+    public function list_pages(): WP_REST_Response {
+        $pages = get_pages(['post_status' => 'publish', 'sort_column' => 'post_title', 'number' => 300]);
+        return rest_ensure_response(array_map(static fn(\WP_Post $p) => [
+            'id'    => (int) $p->ID,
+            'title' => html_entity_decode(get_the_title($p), ENT_QUOTES, 'UTF-8') ?: __('(sans titre)', 'werocket-tools'),
+            'path'  => (string) wp_make_link_relative(get_permalink($p)),
+        ], $pages ?: []));
     }
 
     public function site_fix(WP_REST_Request $request): WP_REST_Response|WP_Error {

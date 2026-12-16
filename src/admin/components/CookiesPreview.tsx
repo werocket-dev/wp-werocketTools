@@ -40,7 +40,11 @@ const FALLBACK = {
   privacy: 'Politique de confidentialité',
 }
 
-export function CookiesPreview({ watch }: { watch: UseFormWatch<FormValues> }) {
+export function CookiesPreview({ watch, legal = { privacy: true, imprint: true } }: {
+  watch: UseFormWatch<FormValues>
+  /** Liens légaux réellement présents dans le bandeau (page choisie ou trouvée). */
+  legal?: { privacy: boolean; imprint: boolean }
+}) {
   const theme = watch('theme') || 'light'
   const position = (watch('position') as keyof typeof POSITION_CLASSES) || 'bottom-right'
   const noticeAsModal = !!watch('notice_as_modal')
@@ -68,7 +72,7 @@ export function CookiesPreview({ watch }: { watch: UseFormWatch<FormValues> }) {
   const declineText = (watch('texts.decline_all' as keyof FormValues) as string) || FALLBACK.decline
   const settingsText = (watch('texts.settings' as keyof FormValues) as string) || FALLBACK.settings
   const privacyText = (watch('texts.privacy_policy' as keyof FormValues) as string) || FALLBACK.privacy
-  const privacyUrl = (watch('texts.privacy_policy_url' as keyof FormValues) as string) || ''
+  const imprintText = (watch('texts.imprint' as keyof FormValues) as string) || 'Mentions légales'
 
   const truncatedDesc = description.length > 140 ? description.slice(0, 140) + '…' : description
 
@@ -80,11 +84,11 @@ export function CookiesPreview({ watch }: { watch: UseFormWatch<FormValues> }) {
   if (flipButtons) buttons.reverse()
 
   return (
-    <Card className="sticky top-4">
+    <Card className="lg:sticky lg:top-12">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <IconEye className="size-4 text-primary" />
-          Aperçu
+          Aperçu en direct
         </CardTitle>
         <CardDescription className="flex items-center gap-1.5 flex-wrap">
           <Badge variant="outline" className="font-normal">{theme === 'dark' ? 'Sombre' : theme === 'custom' ? 'Personnalisé' : 'Clair'}</Badge>
@@ -142,12 +146,10 @@ export function CookiesPreview({ watch }: { watch: UseFormWatch<FormValues> }) {
               {truncatedDesc}
             </p>
 
-            {privacyUrl && (
-              <div
-                className="text-[8px] mb-2 underline underline-offset-2 inline-block"
-                style={{ color: palette.primary }}
-              >
-                {privacyText}
+            {(legal.privacy || legal.imprint) && (
+              <div className="mb-2 flex flex-wrap gap-x-2 text-[8px]" style={{ color: palette.primary }}>
+                {legal.privacy && <span className="underline underline-offset-2">{privacyText}</span>}
+                {legal.imprint && <span className="underline underline-offset-2">{imprintText}</span>}
               </div>
             )}
 
@@ -173,7 +175,7 @@ export function CookiesPreview({ watch }: { watch: UseFormWatch<FormValues> }) {
         </div>
 
         <p className="text-[11px] text-muted-foreground mt-3 leading-relaxed">
-          L'aperçu reflète les réglages d'apparence et de textes en temps réel. Les boutons sont indicatifs (non cliquables).
+          L'aperçu suit vos réglages en direct, avant même d'enregistrer. Les boutons ne sont pas cliquables.
         </p>
       </CardContent>
     </Card>

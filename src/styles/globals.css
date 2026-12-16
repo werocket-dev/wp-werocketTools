@@ -93,6 +93,8 @@
  * classes shadcn cohabitent déjà avec forms.css.
  */
 #werocket-app :is(button, a, p, h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dt, dd) {
+  /* common.css force display: block sur h1–h6 : casse les en-têtes d'accordéon (flex). */
+  display: revert-layer;
   font-size: revert-layer;
   font-weight: revert-layer;
   line-height: revert-layer;
