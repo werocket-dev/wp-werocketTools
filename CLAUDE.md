@@ -4,120 +4,76 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-WeRocket Tools is a modular WordPress plugin providing agency tools: cookie consent (GDPR), Google Reviews display, and Google Business Profile management. Built with PHP 8.0+, PSR-4 autoloading, and Tailwind CSS admin interface.
+WeRocket Tools is the Werocket agency's modular WordPress plugin, installed on every client site (cloned from the Breakdance template site). Modules: cookie consent (Klaro, Google Consent Mode v2, Google Maps blocking, local Google Fonts), Google reviews, company info (SIRENE lookup, legal pages), login page customization, WooCommerce click & collect and withdrawal form. PHP 8.0+, PSR-4, admin in React + shadcn/ui built with Vite.
+
+**Release:** a push to `main` triggers `.github/workflows/release.yml` (build, version bump, zip, GitHub release) and every client site auto-updates. Never push to `main` without explicit approval.
 
 ## Architecture
 
 ```
-werocket-tools/
-├── werocket-tools.php          # Main entry point, constants, hooks
-├── includes/
-│   ├── Autoloader.php          # PSR-4 autoloader (WeRocket\Tools namespace)
-│   ├── Core/
-│   │   ├── Plugin.php          # Singleton, initializes modules and admin
-│   │   ├── Activator.php       # Activation hook logic
-│   │   └── Deactivator.php     # Deactivation hook logic
-│   ├── Admin/
-│   │   └── AdminMenu.php       # WP admin menu, AJAX handlers, asset loading
-│   └── Modules/
-│       ├── ModuleInterface.php # Contract for all modules
-│       ├── AbstractModule.php  # Base class with common functionality
-│       ├── ModuleManager.php   # Registers, activates/deactivates modules
-│       ├── Cookies/            # GDPR cookie consent module
-│       ├── GoogleReviews/      # Google Places reviews module
-│       └── GoogleBusiness/     # Business info & Schema.org module
-├── templates/
-│   ├── admin/                  # Admin dashboard & main template
-│   └── modules/                # Module settings & frontend templates
-├── assets/
-│   ├── css/                    # Admin and frontend styles
-│   └── js/                     # Admin and frontend scripts
-└── languages/                  # Translation files (.pot, .po, .mo)
+werocket-tools.php            # Entry point, constants, boot on plugins_loaded
+includes/
+├── Core/Plugin.php           # Singleton: modules + admin
+├── Admin/
+│   ├── AdminMenu.php         # Menu page, mounts the React app (templates/admin/main.php)
+│   ├── ViteAssets.php        # Loads dist/ via the Vite manifest
+│   ├── RestApi.php           # REST namespace werocket/v1
+│   ├── DashboardStatus.php   # Alerts (severity blocking | todo), shown in the plugin dashboard
+│   ├── SiteChecks.php        # Site-level checks (inherited from template, open registration, preview link)
+│   └── AdminAlerts.php       # Blocking alerts on the WP dashboard + one-line notice elsewhere
+└── Modules/
+    ├── ModuleInterface.php / AbstractModule.php / ModuleManager.php
+    ├── Cookies/              # CookiesModule, LegalPages (banner legal links), Scanner, GoogleFontsLocalizer
+    ├── GoogleReviews/
+    ├── CompanyInfo/          # Identity, SIRENE, legal page texts, Breakdance dynamic data, CPT mirror
+    ├── LoginPage/            # wp-login.php customization (settings migrated from CompanyInfo once)
+    ├── ClickCollect/         # WooCommerce
+    └── Retractation/         # WooCommerce
+src/
+├── admin/                    # React admin: App.tsx, pages/*, components/form (shared fields), context/SaveContext
+├── frontend/                 # cookies banner, reviews widgets
+└── components/ui/            # shadcn/ui
+templates/                    # admin mount point, retractation form
+assets/                       # front CSS/JS still enqueued by PHP (legal, retractation, click & collect, Klaro)
 ```
 
 ## Key Patterns
 
-### Module System
+### Modules
 
-All modules implement `ModuleInterface` and extend `AbstractModule`. To add a new module:
+Extend `AbstractModule`, implement `init()` (runs only when the module is active), `get_default_settings()`, `sanitize_settings()`; `render_settings()` stays empty (the UI is React). Register in `ModuleManager::register_modules()`, then add the page to `src/admin/App.tsx`, the icon to `src/lib/module-icons.tsx` and the category to `src/lib/modules.ts`.
 
-1. Create directory under `includes/Modules/YourModule/`
-2. Create `YourModuleModule.php` extending `AbstractModule`
-3. Implement required methods: `init()`, `render_settings()`, `get_default_settings()`, `sanitize_settings()`
-4. Register in `ModuleManager::register_modules()`
+- Settings: option `werocket_{module_id}_settings`; active modules in `werocket_tools_options['active_modules']`.
+- `get_settings()` = saved values merged with defaults. Do not compute permalinks there (modules boot on `plugins_loaded`, before rewrite rules): put computed read-only values in `get_admin_settings()`.
+- One-time migrations are guarded by an option flag (e.g. `werocket_cookies_migrations`, `werocket_login_page_migrated`).
 
-### Namespace Convention
+### REST API (`werocket/v1`, `manage_options` + `X-WP-Nonce`)
 
-All classes use `WeRocket\Tools\` namespace. Directory structure matches namespace:
-- `WeRocket\Tools\Core\Plugin` → `includes/Core/Plugin.php`
-- `WeRocket\Tools\Modules\Cookies\CookiesModule` → `includes/Modules/Cookies/CookiesModule.php`
+`/modules`, `/modules/{id}/toggle`, `/settings/{id}` GET/PUT (body must be `{"settings": {...}}`, missing fields are reset), `/dashboard`, `/site/fix`, `/pages`, plus module routes (cookies scan, company lookup, reviews sync…).
 
-### Settings Storage
+### Admin save flow
 
-- Global plugin options: `werocket_tools_options` (contains `active_modules` array)
-- Module settings: `werocket_{module_id}_settings` (e.g., `werocket_cookies_settings`)
+Every page uses `useDirtyTracker` + `useRegisterSaveForm` (`src/admin/context/SaveContext.tsx`): unsaved state, leave confirmation, Ctrl/Cmd+S, toasts. After a save, reset the form from the settings returned by the server. Use the shared `Section`, `Field`, `SwitchRow`, `ColorField`, `MediaField` from `src/admin/components/form`.
 
-### AJAX Pattern
+### wp-admin CSS
 
-Admin AJAX handlers use nonce `werocket_tools_nonce`:
-- `werocket_save_settings` - Save module settings
-- `werocket_toggle_module` - Activate/deactivate module
+wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `globals.css` neutralises them on `#werocket-app` with `revert-layer` (including `display` on h1–h6). Admin notices must use `system-notice` without `notice-error` or Admin and Site Enhancements moves them into its drawer.
 
 ## Frontend Shortcodes
 
-- `[werocket_reviews]` - Display Google reviews (options: `count`, `style`)
-- `[werocket_business_info]` - Display business contact info
-- `[werocket_business_hours]` - Display opening hours
-- `[werocket_business_map]` - Display Google Maps/OpenStreetMap
+- `[werocket_manage_cookies]` / `[werocket_cookie_settings]` — reopen the cookie banner
+- `[werocket_reviews]`, `[werocket_reviews_badge]` — Google reviews
+- `[werocket_legal type="mentions|privacy|cgv"]` — legal page texts from Infos société
+- `[company_info field="…"]`, `[company_logo]` — company data
+- `[wr_retractation]` — withdrawal form
 
 ## Development
 
-### Local Setup
-
-Plugin runs in Local by Flywheel environment. Activate via WordPress admin.
-
-### Adding a New Module
-
-```php
-// includes/Modules/NewTool/NewToolModule.php
-namespace WeRocket\Tools\Modules\NewTool;
-
-use WeRocket\Tools\Modules\AbstractModule;
-
-class NewToolModule extends AbstractModule {
-    protected string $id = 'new_tool';
-    protected string $name = 'New Tool';
-    protected string $description = 'Description here';
-    protected string $icon = '<svg>...</svg>';
-    protected string $option_key = 'werocket_new_tool_settings';
-
-    public function init(): void {
-        // Register hooks, shortcodes, etc.
-    }
-
-    public function render_settings(): void {
-        $settings = $this->get_settings();
-        include WEROCKET_TOOLS_PLUGIN_DIR . 'templates/modules/new-tool-settings.php';
-    }
-
-    protected function get_default_settings(): array {
-        return ['option1' => 'default'];
-    }
-
-    protected function sanitize_settings(array $data): array {
-        return ['option1' => sanitize_text_field($data['option1'] ?? '')];
-    }
-}
+```bash
+npm run build     # tsc -b && vite build — PHP reads dist/.vite/manifest.json (dist is gitignored)
 ```
 
-Then register in `ModuleManager::register_modules()`:
-```php
-$this->register(new NewToolModule());
-```
-
-### CSS Framework
-
-Admin uses Tailwind CSS via CDN. For production, consider compiling Tailwind locally. Frontend modules use standalone CSS in `assets/css/`.
+Test zip: copy the repo with `rsync --exclude-from=.distignore` into a `werocket-tools/` folder and zip it (same as the release workflow). Runtime checks: see the `verify` skill (`.claude/skills/verify`).
 
 ## UI / Design Rules — IMPÉRATIF
 
