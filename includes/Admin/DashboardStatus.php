@@ -109,6 +109,20 @@ class DashboardStatus {
             }
         }
 
+        if ($is('seo')) {
+            $state = \WeRocket\Tools\Modules\Seo\SeoModule::link_state();
+            if ($state !== 'ok') {
+                $alerts[] = $this->alert('seo_link', 'seo',
+                    $state === 'moved'
+                        ? __('Reliez à nouveau le site à Google et Bing', 'werocket-tools')
+                        : __('Reliez le site à Google et Bing', 'werocket-tools'),
+                    $state === 'moved'
+                        ? __('Le site a changé d\'adresse depuis sa liaison : les statistiques et les balises de validation ne suivent plus.', 'werocket-tools')
+                        : __('Une fois le site à son adresse définitive : validation Search Console et Bing, envoi du sitemap, statistiques dans WordPress.', 'werocket-tools'),
+                    __('Relier le site', 'werocket-tools'), '', self::TODO);
+            }
+        }
+
         $woo_active = class_exists('WooCommerce');
         foreach (['retractation', 'click_collect'] as $id) {
             if ($is($id) && !$woo_active) {
