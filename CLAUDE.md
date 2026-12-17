@@ -27,6 +27,7 @@ includes/
     ├── GoogleReviews/
     ├── CompanyInfo/          # Identity, SIRENE, legal page texts, Breakdance dynamic data, CPT mirror
     ├── LoginPage/            # wp-login.php customization (settings migrated from CompanyInfo once)
+    ├── Seo/                  # « Référencement » : Search Console + Bing via the Werocket relay (HubClient), verification tags in wp_head
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce
 src/
@@ -58,6 +59,10 @@ Every page uses `useDirtyTracker` + `useRegisterSaveForm` (`src/admin/context/Sa
 ### wp-admin CSS
 
 wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `globals.css` neutralises them on `#werocket-app` with `revert-layer` (including `display` on h1–h6). Admin notices must use `system-notice` without `notice-error` or Admin and Site Enhancements moves them into its drawer.
+
+### Référencement (module `seo`)
+
+Google and Bing access never lives on client sites: the agency keys sit on the relay « Werocket SEO Hub » (separate repo `we-wp-werocket-seo-hub`, hosted on seo.werocket.fr). The site stores only an encrypted token in `werocket_seo_link` and the two verification tags (printed even when the module is off, removed if the site URL changes). Relay URL: `WEROCKET_SEO_HUB_URL` / filter `werocket_seo_hub_url`. Routes: `/seo/status|connect|callback|verify|sitemap|inspect|unlink` (admin) and `/seo/challenge` (public, answers the relay during linking only).
 
 ## Frontend Shortcodes
 

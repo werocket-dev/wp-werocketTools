@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
@@ -277,7 +278,7 @@ export function SeoSettings() {
         </TabsContent>
 
         {/* ───── Réglages ───── */}
-        <TabsContent value="settings" className="mt-4">
+        <TabsContent value="settings" forceMount className="mt-4 data-[state=inactive]:hidden">
           <SettingsTab status={status} busy={busy === 'unlink'} onUnlink={unlink} />
         </TabsContent>
       </Tabs>
@@ -419,28 +420,26 @@ function RowsTable({ rows, head, empty }: { rows: { key: string; clicks: number;
   if (!rows.length) return <p className="text-[13px] text-muted-foreground">{empty}</p>
   const withPos = rows.some(r => r.position !== undefined)
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-[13px]">
-        <thead>
-          <tr className="border-b border-border text-xs text-muted-foreground">
-            <th className="py-2 pr-3 text-left font-medium">{head}</th>
-            <th className="py-2 px-3 text-right font-medium">Clics</th>
-            <th className="py-2 px-3 text-right font-medium">Impressions</th>
-            {withPos && <th className="py-2 pl-3 text-right font-medium">Position</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(r => (
-            <tr key={r.key} className="border-b border-border last:border-0">
-              <td className="max-w-0 truncate py-2 pr-3 text-foreground">{r.key}</td>
-              <td className="py-2 px-3 text-right tabular-nums">{nf.format(r.clicks)}</td>
-              <td className="py-2 px-3 text-right tabular-nums">{nf.format(r.impressions)}</td>
-              {withPos && <td className="py-2 pl-3 text-right tabular-nums">{r.position ? nf1.format(r.position) : '—'}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table className="table-fixed text-[13px]">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="text-xs">{head}</TableHead>
+          <TableHead className="w-20 text-right text-xs">Clics</TableHead>
+          <TableHead className="w-28 text-right text-xs">Impressions</TableHead>
+          {withPos && <TableHead className="w-20 text-right text-xs">Position</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(r => (
+          <TableRow key={r.key}>
+            <TableCell className="truncate text-foreground" title={r.key}>{r.key}</TableCell>
+            <TableCell className="text-right tabular-nums">{nf.format(r.clicks)}</TableCell>
+            <TableCell className="text-right tabular-nums">{nf.format(r.impressions)}</TableCell>
+            {withPos && <TableCell className="text-right tabular-nums">{r.position ? nf1.format(r.position) : '—'}</TableCell>}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 

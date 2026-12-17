@@ -55,8 +55,8 @@ class SeoModule extends AbstractModule {
     // ── Balises de validation ────────────────────────────────────────────
 
     public function print_verification_tags(): void {
-        $link = self::link();
-        if (!$link || !self::same_site($link)) {
+        $link = get_option(self::LINK_OPTION);
+        if (!is_array($link) || !self::same_site($link)) {
             return;
         }
         if (!empty($link['google_meta'])) {
@@ -111,10 +111,16 @@ class SeoModule extends AbstractModule {
         }
     }
 
-    /** 'none' : pas relié · 'moved' : relié à une autre adresse · 'ok'. */
+    /** 'none' : pas relié · 'moved' : relié à une autre adresse · 'broken' : jeton illisible · 'ok'. */
     public static function link_state(): string {
-        $link = self::link();
-        return !$link ? 'none' : (self::same_site($link) ? 'ok' : 'moved');
+        $stored = get_option(self::LINK_OPTION);
+        if (!is_array($stored) || empty($stored['token'])) {
+            return 'none';
+        }
+        if (!self::same_site($stored)) {
+            return 'moved';
+        }
+        return self::link() ? 'ok' : 'broken';
     }
 
     /** Le site est-il toujours à l'adresse reliée (pas un clone, pas un changement de domaine) ? */
@@ -306,7 +312,7 @@ class SeoModule extends AbstractModule {
 
     public function status(WP_REST_Request $request) {
         $state = $this->state();
-        if (!$state['linked'] || $state['moved']) {
+        if (!$state['linked'] || $state['moved'] || $state['revoked']) {
             return rest_ensure_response($state + ['overview' => null, 'error' => null]);
         }
         $fresh = (bool) $request->get_param('fresh');
@@ -333,10 +339,14 @@ class SeoModule extends AbstractModule {
     /** @return array<string, mixed> état local, sans le jeton */
     private function state(): array {
         $link = self::link();
+        $stored = get_option(self::LINK_OPTION);
+        $state = self::link_state();
+        $link = $link ?: (is_array($stored) ? $stored : null);
         return [
-            'linked'          => (bool) $link,
-            'moved'           => $link ? !self::same_site($link) : false,
-            'revoked'         => false,
+            'linked'          => $state !== 'none',
+            'moved'           => $state === 'moved',
+            // Jeton illisible (sels WordPress changés) : comme un accès coupé, il faut relier à nouveau.
+            'revoked'         => $state === 'broken',
             'site_url'        => self::site_url(),
             'linked_url'      => (string) ($link['site_url'] ?? ''),
             'linked_at'       => (string) ($link['linked_at'] ?? ''),
