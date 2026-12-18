@@ -49,6 +49,11 @@ export function Dashboard({ modules, onToggle, onNavigate }: Props) {
       setBusyFix(alert.id)
       try {
         setStatus(await api.post<DashboardStatus>('/site/fix', { fix: alert.fix }))
+        if (alert.fix === 'regenerate_login_url') {
+          toast.success('Nouvelle adresse de connexion créée', { description: 'Notez-la : elle s\'affiche dans Sécurité.' })
+          onNavigate('security')
+          return
+        }
         toast.success('C\'est corrigé')
       } catch (e) {
         toast.error('La correction n\'a pas pu être appliquée', { description: e instanceof Error ? e.message : undefined })

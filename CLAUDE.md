@@ -27,6 +27,7 @@ includes/
     ├── GoogleReviews/
     ├── CompanyInfo/          # Identity, SIRENE, legal page texts, Breakdance dynamic data, CPT mirror
     ├── LoginPage/            # wp-login.php customization (settings migrated from CompanyInfo once)
+    ├── Security/             # Custom login URL (LoginUrl), login attempt limit (LoginLimiter); takes over ASE, abilities for agents
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce
 src/
@@ -58,6 +59,13 @@ Every page uses `useDirtyTracker` + `useRegisterSaveForm` (`src/admin/context/Sa
 ### wp-admin CSS
 
 wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `globals.css` neutralises them on `#werocket-app` with `revert-layer` (including `display` on h1–h6). Admin notices must use `system-notice` without `notice-error` or Admin and Site Enhancements moves them into its drawer.
+
+### Sécurité (module `security`) — replaces Admin and Site Enhancements
+
+- Custom login URL served on `/<slug>/`; wp-login.php, /login, /admin, /dashboard and logged-out /wp-admin/ redirect to `/<redirect_slug>/` (default `not_found`). Kill switch: `define('WEROCKET_DISABLE_LOGIN_URL', true)` in wp-config.php.
+- While ASE is active with the same feature on (`ASENHA_VERSION` + `admin_site_enhancements[change_login_url|limit_login_attempts]`), our equivalent stays idle. ASE settings are copied once (`werocket_security_migrated`).
+- A slug inherited from the template site (fingerprint in SiteChecks) is replaced by a random 16-char slug on the first admin page load; a notice shows the new URL for 7 days.
+- Abilities (WordPress 6.9+, MCP via WeRocket Agent): `werocket-tools/get-login-url`, `werocket-tools/regenerate-login-url` (manage_options). Used by the site-creation automation.
 
 ## Frontend Shortcodes
 

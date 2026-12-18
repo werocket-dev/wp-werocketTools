@@ -49,7 +49,7 @@ class RestApi {
             'callback'            => [$this, 'site_fix'],
             'permission_callback' => [$this, 'require_admin'],
             'args'                => [
-                'fix' => ['required' => true, 'enum' => ['disable_registration', 'regenerate_preview_link']],
+                'fix' => ['required' => true, 'enum' => ['disable_registration', 'regenerate_preview_link', 'regenerate_login_url']],
             ],
         ]);
 
@@ -174,6 +174,7 @@ class RestApi {
         $done   = match ($request->get_param('fix')) {
             'disable_registration'    => $checks->disable_registration(),
             'regenerate_preview_link' => $checks->regenerate_preview_link(),
+            'regenerate_login_url'    => $checks->regenerate_login_url(),
             default                   => false,
         };
         if (!$done) {

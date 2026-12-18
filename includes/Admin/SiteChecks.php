@@ -77,15 +77,14 @@ class SiteChecks {
             $problems[] = $this->open_registration();
         }
 
-        $slug = $this->login_slug();
-        if ($salt !== '' && $slug !== '' && hash_equals((string) ($fingerprint['login_slug'] ?? ''), $this->hash($salt, $slug))) {
+        if ($this->login_slug_is_inherited($this->login_slug())) {
             $problems[] = [
                 'id'     => 'site_template_login_slug',
                 'title'  => __('L\'adresse de connexion est celle du site modèle', 'werocket-tools'),
-                'hint'   => __('Elle est identique sur tous les sites créés depuis le modèle : la connaître pour un site, c\'est la connaître pour tous. Choisissez-en une propre à ce site dans Admin and Site Enhancements.', 'werocket-tools'),
-                'action' => __('Changer l\'adresse', 'werocket-tools'),
-                'url'    => admin_url('tools.php?page=admin-site-enhancements#login-logout'),
-                'fix'    => '',
+                'hint'   => __('Elle est identique sur tous les sites créés depuis le modèle : la connaître pour un site, c\'est la connaître pour tous. Générez-en une propre à ce site ; la nouvelle adresse s\'affiche dans Sécurité.', 'werocket-tools'),
+                'action' => __('Générer une nouvelle adresse', 'werocket-tools'),
+                'url'    => '',
+                'fix'    => 'regenerate_login_url',
             ];
         }
 
@@ -227,13 +226,20 @@ class SiteChecks {
             && hash_equals((string) ($fingerprint['preview_key'] ?? ''), $this->hash($salt, $secret));
     }
 
-    /** Adresse de connexion masquée d'Admin and Site Enhancements ('' si non utilisée). */
+    /** Adresse de connexion en vigueur, gérée par WeRocket Tools ou ASE ('' si aucune). */
     private function login_slug(): string {
-        $ase = get_option('admin_site_enhancements');
-        if (!is_array($ase) || empty($ase['change_login_url'])) {
-            return '';
-        }
-        return trim((string) ($ase['custom_login_slug'] ?? ''));
+        return \WeRocket\Tools\Modules\Security\SecurityModule::login_info()['slug'];
+    }
+
+    /** Cette adresse de connexion est-elle celle du site modèle ? */
+    public function login_slug_is_inherited(string $slug): bool {
+        $fingerprint = get_option(self::FINGERPRINT_OPTION);
+        $salt        = is_array($fingerprint) ? (string) ($fingerprint['salt'] ?? '') : '';
+        return $salt !== '' && $slug !== '' && hash_equals((string) ($fingerprint['login_slug'] ?? ''), $this->hash($salt, $slug));
+    }
+
+    public function regenerate_login_url(): bool {
+        return \WeRocket\Tools\Modules\Security\SecurityModule::regenerate()['slug'] !== '';
     }
 
     /** Clé + valeur du lien secret Breakdance ('' si absent). */

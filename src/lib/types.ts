@@ -27,7 +27,7 @@ export interface DashboardAlert {
   /** Autre écran de l'admin WordPress ('' = page du module) */
   url: string
   /** Correction faite par le plugin en un clic ('' = aucune) */
-  fix: '' | 'disable_registration' | 'regenerate_preview_link'
+  fix: '' | 'disable_registration' | 'regenerate_preview_link' | 'regenerate_login_url'
 }
 
 export interface DashboardStatus {

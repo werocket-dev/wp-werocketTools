@@ -113,6 +113,10 @@ class AdminAlerts {
             $checks->disable_registration();
         } elseif ($fix === 'regenerate_preview_link') {
             $checks->regenerate_preview_link();
+        } elseif ($fix === 'regenerate_login_url') {
+            $checks->regenerate_login_url();
+            wp_safe_redirect(admin_url('admin.php?page=werocket-tools&tab=security'));
+            exit;
         }
         wp_safe_redirect(wp_get_referer() ?: admin_url());
         exit;
