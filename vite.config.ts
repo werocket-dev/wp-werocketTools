@@ -24,6 +24,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         admin: r('src/admin/main.tsx'),
+        pageOrder: r('src/admin/page-order.tsx'),
         cookies: r('src/frontend/cookies/main.tsx'),
         reviews: r('src/frontend/reviews/main.tsx'),
       },

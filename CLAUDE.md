@@ -28,6 +28,7 @@ includes/
     ├── CompanyInfo/          # Identity, SIRENE, legal page texts, Breakdance dynamic data, CPT mirror
     ├── LoginPage/            # wp-login.php customization: layouts split | card (card = Werocket look); settings migrated from CompanyInfo once, from ASE Pro's login customizer once (idle while ASE's is on)
     ├── Security/             # Custom login URL (LoginUrl), login attempt limit (LoginLimiter), author slugs (AuthorSlugs), [obfuscate] (EmailShortcode); takes over ASE, abilities for agents
+    ├── Content/              # Duplicator (« Dupliquer » link, admin-post), PageOrder (« Ordre » submenu, own Vite entry admin/page-order.tsx)
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce
 src/
@@ -67,6 +68,12 @@ wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `glo
 - A slug inherited from the template site (fingerprint in SiteChecks) is replaced by a random 16-char slug on the first admin page load; a notice shows the new URL for 7 days.
 - Author slugs: same AES-256 scheme and key as ASE (`asenha_author_slug|` + auth salt) so URLs published by ASE keep working; plain `/author/<login>/` answers a real 404. `[obfuscate email=…]` keeps ASE's shortcode name and attributes. ASE's on/off state for both is copied once (`werocket_security_privacy_migrated`).
 - Abilities (WordPress 6.9+, MCP via WeRocket Agent): `werocket-tools/get-login-url`, `werocket-tools/regenerate-login-url` (manage_options). Used by the site-creation automation.
+
+### Contenus (module `content`) — replaces ASE duplication and content order
+
+- Duplicate: draft copy (meta incl. `_breakdance_data` re-slashed, terms), editors and admins only (`edit_others_posts` + `edit_post`); Breakdance CSS caches and edit locks are not copied.
+- Order: « Ordre » submenu per chosen post type (default `page`), REST `/content/order` GET/POST (one level = same parent; capability `edit_others_posts` of the type, not manage_options). Admin lists sort by `menu_order title`; new items go last.
+- Idle while ASE handles `enable_duplication` / `content_order`; ASE's `content_order_for` copied once (`werocket_content_migrated`).
 
 ## Frontend Shortcodes
 
