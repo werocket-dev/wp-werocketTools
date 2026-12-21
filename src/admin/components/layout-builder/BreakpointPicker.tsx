@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import type { Breakpoint } from '@/lib/types'
 
 const ITEMS: { value: Breakpoint; Icon: typeof IconDeviceDesktop; label: string }[] = [
-  { value: 'desktop', Icon: IconDeviceDesktop, label: 'Desktop' },
+  { value: 'desktop', Icon: IconDeviceDesktop, label: 'Ordinateur' },
   { value: 'tablet',  Icon: IconDeviceTablet,  label: 'Tablette' },
   { value: 'mobile',  Icon: IconDeviceMobile,  label: 'Mobile' },
 ]

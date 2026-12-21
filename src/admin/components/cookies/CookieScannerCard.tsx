@@ -66,7 +66,7 @@ export function CookieScannerCard({ cookieName, storageMethod, services, onServi
   async function handleScan() {
     const urls = urlsText.split('\n').map(u => u.trim()).filter(Boolean)
     if (urls.length === 0) {
-      toast.error('Ajoutez au moins une URL à scanner')
+      toast.error('Ajoutez au moins une adresse à analyser')
       return
     }
 
@@ -95,10 +95,10 @@ export function CookieScannerCard({ cookieName, storageMethod, services, onServi
 
       setResult(final)
       setSelected(defaultSelection(final.cookies))
-      toast.success(`Scan terminé · ${final.summary.cookies_total} cookie(s) détecté(s)`)
+      toast.success(`Analyse terminée · ${final.summary.cookies_total} cookie(s) détecté(s)`)
       void loadHistory()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur durant le scan')
+      toast.error(e instanceof Error ? e.message : 'Erreur pendant l\'analyse')
     } finally {
       setScanning(false)
     }
@@ -119,7 +119,7 @@ export function CookieScannerCard({ cookieName, storageMethod, services, onServi
       toast.success(`${total} service(s) ajouté(s) ou mis à jour`)
       onServicesImported()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Erreur durant l\'import')
+      toast.error(e instanceof Error ? e.message : 'Erreur pendant l\'import')
     } finally {
       setImporting(false)
     }
@@ -133,16 +133,16 @@ export function CookieScannerCard({ cookieName, storageMethod, services, onServi
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="font-bold flex items-center gap-2">
-              <IconRadar2 className="size-5" /> Scanner de cookies
+              <IconRadar2 className="size-5" /> Analyse des cookies
             </CardTitle>
             <CardDescription>
-              Visite les URLs ci-dessous en arrière-plan et identifie automatiquement les cookies posés.
-              Les cookies HTTP-only et les cookies posés sur des pages non scannées resteront invisibles.
+              Ouvre en arrière-plan les pages ci-dessous et repère les cookies qu'elles déposent.
+              Les cookies invisibles pour le navigateur (HTTP-only) et ceux des autres pages ne sont pas détectés.
             </CardDescription>
           </div>
           <Button onClick={handleScan} disabled={scanning} type="button">
             {scanning ? <IconLoader2 className="size-4 animate-spin" /> : <IconPlayerPlay className="size-4" />}
-            {scanning ? 'Scan en cours…' : 'Lancer un scan'}
+            {scanning ? 'Analyse en cours…' : 'Analyser le site'}
           </Button>
         </div>
       </CardHeader>
@@ -150,7 +150,7 @@ export function CookieScannerCard({ cookieName, storageMethod, services, onServi
       <CardContent className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="scan-urls" className="text-xs text-muted-foreground">
-            URLs à scanner (une par ligne · même domaine uniquement)
+            Pages à analyser (une adresse par ligne, sur ce site uniquement)
           </Label>
           <Textarea
             id="scan-urls"
@@ -380,8 +380,8 @@ function ThirdPartyDomains({ result }: { result: ScanFinalizeResponse }) {
         <IconWorld className="size-4" /> Services chargés sans cookie posé
       </h4>
       <p className="text-xs text-muted-foreground">
-        Ces services tiers ont été détectés mais n'ont pas posé de cookie pendant le scan.
-        Probablement parce que le consentement n'était pas accordé ou que le tracker n'a pas encore fait sa requête.
+        Ces services tiers ont été détectés mais n'ont pas déposé de cookie pendant l'analyse.
+        Probablement parce que le consentement n'était pas accordé ou que le traceur ne s'était pas encore chargé.
       </p>
       <div className="flex flex-wrap gap-1.5">
         {interesting.map(d => (

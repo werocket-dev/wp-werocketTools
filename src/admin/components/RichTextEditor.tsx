@@ -47,7 +47,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, Props>(function R
       Underline,
       Typography,
       Placeholder.configure({
-        placeholder: placeholder ?? 'Tape "/" pour les blocs ou écris directement…',
+        placeholder: placeholder ?? 'Tapez « / » pour insérer un bloc, ou écrivez directement…',
         emptyEditorClass: 'is-editor-empty',
       }),
       Link.configure({
@@ -159,7 +159,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, Props>(function R
 function Toolbar({ editor }: { editor: Editor }) {
   function toggleLink() {
     const previous = editor.getAttributes('link').href as string | undefined
-    const url = window.prompt('URL du lien (laisse vide pour supprimer)', previous ?? 'https://')
+    const url = window.prompt('Adresse du lien (laissez vide pour retirer le lien)', previous ?? 'https://')
     if (url === null) return
     if (url === '') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run()

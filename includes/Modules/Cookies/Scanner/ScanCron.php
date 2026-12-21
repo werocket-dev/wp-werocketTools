@@ -301,7 +301,7 @@ class ScanCron {
             );
             $lines[] = '';
         }
-        $lines[] = __('Ce scan automatique ne voit que les cookies posés par le serveur. Pour une analyse complète incluant les cookies JavaScript (Analytics, pixels publicitaires, etc.), lancez un scan manuel depuis l\'admin :', 'werocket-tools');
+        $lines[] = __('Cette analyse automatique ne voit que les cookies posés par le serveur. Pour une analyse complète incluant les cookies JavaScript (Analytics, pixels publicitaires, etc.), lancez une analyse depuis l\'admin :', 'werocket-tools');
         $lines[] = $admin_url;
         $lines[] = '';
         $lines[] = __('— WeRocket Tools', 'werocket-tools');

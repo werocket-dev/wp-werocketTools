@@ -128,7 +128,7 @@ function waitForLoad(iframe: HTMLIFrameElement, timeoutMs: number): Promise<void
       if (done) return
       done = true
       cleanup()
-      reject(new Error('Timeout chargement iframe'))
+      reject(new Error('Page trop longue à charger'))
     }, timeoutMs)
     iframe.onload = () => {
       if (done) return
@@ -140,7 +140,7 @@ function waitForLoad(iframe: HTMLIFrameElement, timeoutMs: number): Promise<void
       if (done) return
       done = true
       cleanup()
-      reject(new Error('Erreur de chargement iframe'))
+      reject(new Error('La page n\'a pas pu être chargée'))
     }
   })
 }
@@ -149,7 +149,7 @@ function collectFindings(iframe: HTMLIFrameElement): UrlFindings {
   const doc = iframe.contentDocument
   const win = iframe.contentWindow
   if (!doc || !win) {
-    throw new Error('Accès iframe refusé (cross-origin ?)')
+    throw new Error('Page inaccessible (autre domaine ?)')
   }
 
   const findings: UrlFindings = {

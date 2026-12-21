@@ -333,7 +333,7 @@ class GoogleReviewsModule extends AbstractModule {
                 'success'   => false,
                 'count'     => 0,
                 'timestamp' => time(),
-                'error'     => __('Place ID ou clé API Google Places manquant.', 'werocket-tools'),
+                'error'     => __('Identifiant de la fiche Google ou clé Google manquant.', 'werocket-tools'),
             ];
         }
 
@@ -448,10 +448,10 @@ class GoogleReviewsModule extends AbstractModule {
         if ($status !== 'OK') {
             $hints = [
                 'REQUEST_DENIED'   => __('Requête refusée : vérifiez que l\'API « Places API » est activée sur votre projet Google Cloud et que la clé n\'est pas restreinte par référent HTTP (les restrictions par site web bloquent les appels serveur — utilisez une restriction par adresse IP ou par API).', 'werocket-tools'),
-                'INVALID_REQUEST'  => __('Requête invalide : le Place ID semble mal formé.', 'werocket-tools'),
-                'NOT_FOUND'        => __('Place ID introuvable : vérifiez l\'identifiant de votre établissement.', 'werocket-tools'),
+                'INVALID_REQUEST'  => __('L\'identifiant de la fiche Google semble mal formé.', 'werocket-tools'),
+                'NOT_FOUND'        => __('Fiche Google introuvable : vérifiez l\'identifiant de la fiche.', 'werocket-tools'),
                 'OVER_QUERY_LIMIT' => __('Quota Google dépassé : vérifiez la facturation de votre projet Google Cloud.', 'werocket-tools'),
-                'ZERO_RESULTS'     => __('Aucun résultat pour ce Place ID.', 'werocket-tools'),
+                'ZERO_RESULTS'     => __('Aucun résultat pour cet identifiant de fiche.', 'werocket-tools'),
             ];
 
             $message = $hints[$status] ?? sprintf(

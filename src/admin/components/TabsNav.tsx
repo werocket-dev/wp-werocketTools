@@ -42,7 +42,7 @@ export function TabsNav({ modules, currentTab, onNavigate }: Props) {
   return (
     <nav
       aria-label="Navigation principale"
-      className="flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-inverse-foreground/8 p-1 ring-1 ring-inverse-foreground/10"
+      className="flex max-w-full flex-wrap gap-0.5 rounded-[10px] bg-inverse-foreground/8 p-1 ring-1 ring-inverse-foreground/10"
     >
       {item('dashboard', 'Tableau de bord', <IconLayoutGrid size={15} />)}
       {tabs.map(m => item(m.id, m.name, <ModuleIcon id={m.id} size={15} />))}

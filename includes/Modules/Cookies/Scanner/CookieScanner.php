@@ -64,12 +64,12 @@ class CookieScanner {
     public function record(string $scan_id, string $token, string $url, array $payload) {
         $scan = $this->storage->verify($scan_id, $token);
         if (!$scan) {
-            return new \WP_Error('invalid_scan', __('Scan invalide ou expiré.', 'werocket-tools'), ['status' => 403]);
+            return new \WP_Error('invalid_scan', __('Analyse invalide ou expirée.', 'werocket-tools'), ['status' => 403]);
         }
 
         $url = $this->normalize_url($url);
         if (!in_array($url, $scan['urls'] ?? [], true)) {
-            return new \WP_Error('url_not_in_scan', __('URL non autorisée pour ce scan.', 'werocket-tools'), ['status' => 400]);
+            return new \WP_Error('url_not_in_scan', __('Adresse non autorisée pour cette analyse.', 'werocket-tools'), ['status' => 400]);
         }
 
         $cookies         = $this->sanitize_cookies($payload['cookies'] ?? []);
@@ -93,7 +93,7 @@ class CookieScanner {
     public function finalize(string $scan_id, string $token) {
         $scan = $this->storage->verify($scan_id, $token);
         if (!$scan) {
-            return new \WP_Error('invalid_scan', __('Scan invalide ou expiré.', 'werocket-tools'), ['status' => 403]);
+            return new \WP_Error('invalid_scan', __('Analyse invalide ou expirée.', 'werocket-tools'), ['status' => 403]);
         }
 
         $aggregated = $this->aggregate($scan);

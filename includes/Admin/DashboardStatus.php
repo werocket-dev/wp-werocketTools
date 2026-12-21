@@ -90,7 +90,7 @@ class DashboardStatus {
             if (trim((string) $place_id) === '') {
                 $alerts[] = $this->alert('reviews_place_id', 'google_reviews',
                     __('Renseignez l\'identifiant de votre fiche Google', 'werocket-tools'),
-                    __('Sans Place ID, aucun avis ne peut être affiché.', 'werocket-tools'),
+                    __('Sans l\'identifiant de la fiche Google, aucun avis ne peut être affiché.', 'werocket-tools'),
                     __('Configurer', 'werocket-tools'), '', self::TODO);
             }
         }
@@ -124,7 +124,7 @@ class DashboardStatus {
             if (!$enabled) {
                 $alerts[] = $this->alert('click_collect_locations', 'click_collect',
                     __('Ajoutez un lieu de retrait actif', 'werocket-tools'),
-                    __('Le Clic & Collect n\'est pas proposé au checkout sans lieu actif.', 'werocket-tools'),
+                    __('Le Clic & Collect n\'est pas proposé à la commande tant qu\'aucun lieu de retrait n\'est actif.', 'werocket-tools'),
                     __('Ajouter', 'werocket-tools'), '', self::TODO);
             }
         }
@@ -163,7 +163,7 @@ class DashboardStatus {
                     count($stuck),
                     wp_date('j F', $oldest)
                 ),
-                __('Relancez un scan pour détecter les nouveaux traceurs.', 'werocket-tools'),
+                __('Relancez une analyse du site pour détecter les nouveaux traceurs.', 'werocket-tools'),
                 __('Relancer', 'werocket-tools'), 'services', self::TODO);
         }
 

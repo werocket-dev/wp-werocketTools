@@ -433,7 +433,7 @@ class RestApi {
         if ($id !== '') {
             $scan = $storage->get($id);
             if (!$scan) {
-                return new WP_Error('scan_not_found', __('Scan introuvable.', 'werocket-tools'), ['status' => 404]);
+                return new WP_Error('scan_not_found', __('Analyse introuvable.', 'werocket-tools'), ['status' => 404]);
             }
             // Never leak the token to the front-end via history reads.
             unset($scan['token']);
@@ -466,7 +466,7 @@ class RestApi {
 
         $storage = new ScanStorage();
         if (!$storage->delete($id)) {
-            return new WP_Error('scan_not_found', __('Scan introuvable.', 'werocket-tools'), ['status' => 404]);
+            return new WP_Error('scan_not_found', __('Analyse introuvable.', 'werocket-tools'), ['status' => 404]);
         }
 
         return rest_ensure_response(['deleted' => $id]);

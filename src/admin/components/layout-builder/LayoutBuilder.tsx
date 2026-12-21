@@ -103,10 +103,10 @@ export function LayoutBuilder({ watch, setValue, register }: Props) {
               </ResponsiveControl>
             )}
 
-            {/* Slides visibles (carrousel uniquement) */}
+            {/* Avis visibles à la fois (carrousel uniquement) */}
             {layout === 'carousel' && (
               <ResponsiveControl<number>
-                label="Slides visibles"
+                label="Avis visibles à la fois"
                 icon={<IconStack2 size={13} />}
                 value={watch('carousel_slides') as ResponsiveValue<number>}
                 onChange={v => setValue('carousel_slides', v)}
