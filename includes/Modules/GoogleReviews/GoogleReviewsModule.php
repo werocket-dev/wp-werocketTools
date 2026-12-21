@@ -18,6 +18,8 @@ class GoogleReviewsModule extends AbstractModule {
     private const STORE_MAX = 100;
     /** Borne haute du réglage « Nombre d'avis » (alignée sur l'UI admin). */
     public const MAX_REVIEWS_COUNT = 20;
+    /** Délais proposés pour la mise à jour des avis (secondes) : 1 h, 6 h, 24 h. */
+    private const REFRESH_INTERVALS = [HOUR_IN_SECONDS, 6 * HOUR_IN_SECONDS, DAY_IN_SECONDS];
 
     protected string $id = 'google_reviews';
     protected string $name = 'Avis Google';
@@ -105,6 +107,20 @@ class GoogleReviewsModule extends AbstractModule {
         ];
     }
 
+    /**
+     * Délai de mise à jour des avis : une des valeurs proposées par l'écran
+     * (1 h, 6 h, 24 h). 0 ou une valeur libre d'avant est ramenée à la plus proche
+     * au-dessus (0 voulait dire « jamais » : la page ne se rafraîchissait plus).
+     */
+    private static function snap_refresh_interval(int $seconds): int {
+        foreach (self::REFRESH_INTERVALS as $allowed) {
+            if ($seconds <= $allowed) {
+                return $seconds <= 0 ? self::REFRESH_INTERVALS[0] : $allowed;
+            }
+        }
+        return self::REFRESH_INTERVALS[count(self::REFRESH_INTERVALS) - 1];
+    }
+
     private function sanitize_responsive($data, int $min, int $max, array $defaults): array {
         if (!is_array($data)) {
             // Migration de l'ancien format plat (number ou string)
@@ -160,11 +176,11 @@ class GoogleReviewsModule extends AbstractModule {
             'template' => $template,
             'display_style' => sanitize_key($data['display_style'] ?? 'grid'),
             'reviews_count' => max(1, min(self::MAX_REVIEWS_COUNT, absint($data['reviews_count'] ?? 5))),
-            'min_rating' => absint($data['min_rating'] ?? 4),
+            'min_rating' => max(1, min(5, absint($data['min_rating'] ?? 4))),
             'show_rating' => !empty($data['show_rating']),
             'show_date' => !empty($data['show_date']),
             'show_avatar' => !empty($data['show_avatar']),
-            'cache_duration' => absint($data['cache_duration'] ?? 3600),
+            'cache_duration' => self::snap_refresh_interval(absint($data['cache_duration'] ?? 3600)),
             // Plus d'UI pour custom_css : on préserve l'existant si absent du payload
             'custom_css' => sanitize_textarea_field($data['custom_css'] ?? ($this->get_settings()['custom_css'] ?? '')),
 

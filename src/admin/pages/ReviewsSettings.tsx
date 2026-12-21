@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useForm, type UseFormRegister } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  IconKey, IconEye, IconEyeOff, IconExternalLink, IconRefresh,
+  IconEye, IconEyeOff, IconExternalLink, IconRefresh,
   IconCircleCheck, IconAlertTriangle, IconClock, IconClipboard, IconCheck,
-  IconTemplate, IconLayoutGrid, IconPalette, IconStar,
+  IconLayoutGrid, IconPlugConnected, IconStar,
 } from '@tabler/icons-react'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
@@ -24,9 +23,32 @@ import { BadgePanel } from '../components/reviews/BadgePanel'
 const FORM_ID = 'wr-form-reviews'
 import { TEMPLATE_META } from '@/frontend/reviews/templates'
 import type { ReviewsSettings as TReviewsSettings, ReviewTemplate } from '@/lib/types'
-import { Field, SwitchRow } from '../components/form'
+import { Field, Section, SwitchRow } from '../components/form'
 
 const PLACE_ID_FINDER_URL = 'https://developers.google.com/maps/documentation/places/web-service/place-id'
+
+/** Mêmes bornes que GoogleReviewsModule::sanitize_settings(). */
+const MAX_REVIEWS = 20
+const REFRESH_OPTIONS = [
+  { value: 3600, label: 'Toutes les heures' },
+  { value: 21600, label: 'Toutes les 6 heures' },
+  { value: 86400, label: 'Une fois par jour' },
+]
+
+/** Valeur affichée : l'option égale ou juste au-dessus (comme le serveur à l'enregistrement). */
+function refreshOption(seconds: number | undefined): number {
+  const v = Number(seconds) || 0
+  if (v <= 0) return REFRESH_OPTIONS[0].value
+  return (REFRESH_OPTIONS.find(o => v <= o.value) ?? REFRESH_OPTIONS[REFRESH_OPTIONS.length - 1]).value
+}
+
+type TabId = 'connection' | 'display' | 'badge'
+const TABS: TabId[] = ['connection', 'display', 'badge']
+
+function initialTab(): TabId {
+  const section = new URLSearchParams(window.location.search).get('section') as TabId | null
+  return section && TABS.includes(section) ? section : 'connection'
+}
 
 interface SyncResult {
   success: boolean
@@ -62,6 +84,7 @@ export function ReviewsSettings() {
   const [syncing, setSyncing] = useState(false)
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ last_sync: null, next_sync_ts: null })
   const [previewRefreshKey, setPreviewRefreshKey] = useState(0)
+  const [tab, setTab] = useState<TabId>(initialTab)
   const { register, handleSubmit, setValue, watch, reset, getValues } = useForm<TReviewsSettings>()
   const { dirty, markClean } = useDirtyTracker(watch())
   const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
@@ -116,159 +139,144 @@ export function ReviewsSettings() {
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <Tabs value={tab} onValueChange={v => setTab(v as TabId)}>
+        <TabsList className="flex h-auto w-fit flex-wrap rounded-3xl">
+          <TabsTrigger value="connection"><IconPlugConnected />Connexion</TabsTrigger>
+          <TabsTrigger value="display"><IconLayoutGrid />Affichage</TabsTrigger>
+          <TabsTrigger value="badge"><IconStar />Badge</TabsTrigger>
+        </TabsList>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconKey size={16} /></div> Fiche Google</CardTitle>
-            <CardDescription>La fiche Google Business Profile dont les avis sont affichés.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field label="Identifiant de la fiche (Place ID)" hint="Commence par ChIJ. Le bouton ouvre l'outil de Google pour le trouver.">
+        {/* ─── Connexion : la fiche Google et la synchronisation ─── */}
+        <TabsContent value="connection" className="space-y-4">
+          <Section title="Fiche Google" description="La fiche Google Business Profile dont les avis sont affichés.">
+            <Field label="Identifiant de la fiche" hint="Commence par ChIJ. Le bouton ouvre l'outil de Google pour le trouver.">
               <div className="flex items-center gap-2">
                 <Input {...register('google_place_id')} placeholder="ChIJ..." className="flex-1" />
-                <Button type="button" asChild className="shrink-0 gap-1.5 whitespace-nowrap">
+                <Button type="button" variant="outline" asChild className="shrink-0 whitespace-nowrap">
                   <a href={PLACE_ID_FINDER_URL} target="_blank" rel="noreferrer noopener">
-                    <IconExternalLink size={14} />
+                    <IconExternalLink />
                     Trouver l'identifiant
                   </a>
                 </Button>
               </div>
             </Field>
-            <Field label="Clé API Google Places" hint="Fournie par l'agence ; elle reste masquée.">
+            <Field label="Clé Google" hint="Fournie par l'agence ; elle reste masquée. Laissez vide pour utiliser la clé de l'agence.">
               <SecretInput registration={register('google_api_key')} placeholder="AIza..." />
             </Field>
-            <Field label="Délai avant de redemander les avis à Google (secondes)" hint="3600 = 1 heure. Plus court = plus d'appels facturés par Google.">
-              <Input {...register('cache_duration', { valueAsNumber: true })} type="number" min={60} />
-            </Field>
-
-            <SyncBlock
-              status={syncStatus}
-              syncing={syncing}
-              onSync={handleSync}
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconEye size={16} /></div> Affichage</CardTitle>
-            <CardDescription>Paramètres de rendu des avis</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field
-              label="Nombre d'avis"
-              hint="Google ne fournit que 10 avis par synchronisation. Les avis sont conservés d'une synchro à l'autre : le catalogue s'enrichit avec le temps jusqu'à atteindre ce nombre."
-            >
-              <Input {...register('reviews_count', { valueAsNumber: true })} type="number" min={1} max={20} />
-            </Field>
-            <Field label="Note minimale">
-              <Select onValueChange={v => setValue('min_rating', parseInt(v))} value={String(watch('min_rating') ?? 4)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+            <Field label="Mise à jour des avis" hint="Plus souvent = plus d'appels facturés par Google. Une synchronisation complète a aussi lieu chaque semaine.">
+              <Select
+                value={String(refreshOption(watch('cache_duration')))}
+                onValueChange={v => setValue('cache_duration', Number(v))}
+              >
+                <SelectTrigger className="w-full sm:w-72"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {[1, 2, 3, 4, 5].map(n => (
-                    <SelectItem key={n} value={String(n)}>{n} étoile{n > 1 ? 's' : ''} minimum</SelectItem>
+                  {REFRESH_OPTIONS.map(o => (
+                    <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <div className="space-y-3 pt-1">
-              <SwitchRow label="Afficher les étoiles" checked={watch('show_rating')} onChange={v => setValue('show_rating', v)} />
-              <SwitchRow label="Afficher la date" checked={watch('show_date')} onChange={v => setValue('show_date', v)} />
-              <SwitchRow label="Afficher les avatars" checked={watch('show_avatar')} onChange={v => setValue('show_avatar', v)} />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconPalette size={16} /></div> Apparence & aperçu</CardTitle>
-          <CardDescription>Template, disposition, personnalisation et rendu en temps réel</CardDescription>
-          <CardAction>
-            <ShortcodeClipboard code="[werocket_reviews]" />
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="template">
-            <TabsList className="mb-5">
-              <TabsTrigger value="template" className="gap-1.5">
-                <IconTemplate size={14} />
-                Template
-              </TabsTrigger>
-              <TabsTrigger value="layout" className="gap-1.5">
-                <IconLayoutGrid size={14} />
-                Disposition
-              </TabsTrigger>
-              <TabsTrigger value="custom" className="gap-1.5">
-                <IconPalette size={14} />
-                Personnalisation
-              </TabsTrigger>
-            </TabsList>
+          <Section
+            title="Synchronisation"
+            description="Récupère tout de suite les derniers avis de la fiche."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={handleSync} disabled={syncing}>
+                <IconRefresh className={syncing ? 'animate-spin' : ''} />
+                {syncing ? 'Synchronisation…' : 'Enregistrer et synchroniser'}
+              </Button>
+            }
+          >
+            <SyncStatusLine status={syncStatus} />
+          </Section>
+        </TabsContent>
 
-            <TabsContent value="template">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                {(Object.entries(TEMPLATE_META) as [ReviewTemplate, typeof TEMPLATE_META[ReviewTemplate]][]).map(([key, meta]) => (
-                  <button
-                    type="button"
-                    key={key}
-                    onClick={() => setValue('template', key)}
-                    className={cn(
-                      'flex flex-col items-stretch gap-2 p-2.5 rounded-2xl border-2 transition-all text-left',
-                      currentTemplate === key
-                        ? 'border-primary bg-primary/5 shadow-sm'
-                        : 'border-border hover:border-foreground/30 bg-card'
-                    )}
-                  >
-                    <div className="aspect-[4/3] rounded-lg bg-muted/60 flex items-center justify-center p-2 overflow-hidden">
-                      {meta.thumbnail}
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-foreground">{meta.label}</div>
-                      <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{meta.description}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="layout">
-              <LayoutBuilder watch={watch} setValue={setValue} register={register} />
-            </TabsContent>
-
-            <TabsContent value="custom">
-              <CustomizationPanel watch={watch} setValue={setValue} />
-            </TabsContent>
-          </Tabs>
-
-          {/* ── Sous-section Aperçu, visuellement séparée ── */}
-          <div className="mt-6 pt-5 border-t border-border/60 space-y-3">
-            <div className="flex items-center gap-2">
-              <IconEye size={14} className="text-muted-foreground" />
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Aperçu en temps réel
-              </span>
-            </div>
+        {/* ─── Affichage : aperçu en tête, puis contenu, modèle, disposition, couleurs ─── */}
+        <TabsContent value="display" className="space-y-4">
+          <Section
+            title="Aperçu"
+            description="Suit vos réglages en direct, avant même d'enregistrer."
+            action={<ShortcodeClipboard code="[werocket_reviews]" />}
+          >
             <div className="rounded-2xl bg-muted/40 p-4 sm:p-6">
               <ReviewsPreview watch={watch} refreshKey={previewRefreshKey} />
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-3 font-bold"><div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><IconStar size={16} /></div> Badge note Google</CardTitle>
-          <CardDescription>Logo Google, note, étoiles et nombre d'avis — idéal pour un header ou un footer</CardDescription>
-          <CardAction>
-            <ShortcodeClipboard code="[werocket_reviews_badge]" />
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <BadgePanel watch={watch} setValue={setValue} refreshKey={previewRefreshKey} />
-        </CardContent>
-      </Card>
+          <Section title="Contenu" description="Quels avis afficher, et avec quelles informations.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                label="Nombre d'avis"
+                hint={`De 1 à ${MAX_REVIEWS}. Google n'en donne que quelques-uns à chaque synchronisation : la liste s'enrichit avec le temps.`}
+              >
+                <Input {...register('reviews_count', { valueAsNumber: true })} type="number" min={1} max={MAX_REVIEWS} />
+              </Field>
+              <Field label="Note minimale">
+                <Select onValueChange={v => setValue('min_rating', parseInt(v))} value={String(watch('min_rating') ?? 4)}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5].map(n => (
+                      <SelectItem key={n} value={String(n)}>{n} étoile{n > 1 ? 's' : ''} minimum</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <div className="space-y-3">
+              <SwitchRow label="Afficher les étoiles" checked={watch('show_rating')} onChange={v => setValue('show_rating', v)} />
+              <SwitchRow label="Afficher la date" checked={watch('show_date')} onChange={v => setValue('show_date', v)} />
+              <SwitchRow label="Afficher les photos des auteurs" checked={watch('show_avatar')} onChange={v => setValue('show_avatar', v)} />
+            </div>
+          </Section>
 
+          <Section title="Modèle" description="L'allure de chaque avis.">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+              {(Object.entries(TEMPLATE_META) as [ReviewTemplate, typeof TEMPLATE_META[ReviewTemplate]][]).map(([key, meta]) => (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => setValue('template', key)}
+                  aria-pressed={currentTemplate === key}
+                  className={cn(
+                    'flex flex-col items-stretch gap-2 rounded-2xl border-2 p-2.5 text-left transition-all',
+                    currentTemplate === key
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border bg-card hover:border-foreground/30'
+                  )}
+                >
+                  <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-muted/60 p-2">
+                    {meta.thumbnail}
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-foreground">{meta.label}</div>
+                    <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{meta.description}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Disposition" description="Grille, liste ou carrousel, et l'espacement des cartes.">
+            <LayoutBuilder watch={watch} setValue={setValue} register={register} />
+          </Section>
+
+          <Section title="Couleurs et détails">
+            <CustomizationPanel watch={watch} setValue={setValue} />
+          </Section>
+        </TabsContent>
+
+        {/* ─── Badge : note Google compacte ─── */}
+        <TabsContent value="badge">
+          <Section
+            title="Badge note Google"
+            description="Logo Google, note, étoiles et nombre d'avis : idéal dans un en-tête ou un pied de page."
+            action={<ShortcodeClipboard code="[werocket_reviews_badge]" />}
+          >
+            <BadgePanel watch={watch} setValue={setValue} refreshKey={previewRefreshKey} />
+          </Section>
+        </TabsContent>
+      </Tabs>
     </form>
   )
 }
@@ -309,64 +317,40 @@ function SecretInput({
 
 
 
-function SyncBlock({
-  status,
-  syncing,
-  onSync,
-}: {
-  status: SyncStatus
-  syncing: boolean
-  onSync: () => void
-}) {
+function SyncStatusLine({ status }: { status: SyncStatus }) {
   const last = status.last_sync
   const next = status.next_sync_ts
 
   return (
-    <div className="pt-3 mt-1 border-t border-border/60 space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs">
-            {!last ? (
-              <span className="text-muted-foreground inline-flex items-center gap-1.5">
-                <IconClock size={13} />
-                Jamais synchronisé
-              </span>
-            ) : last.success ? (
-              <span className="text-foreground inline-flex items-center gap-1.5">
-                <IconCircleCheck size={14} className="text-primary" />
-                <span className="font-medium">Dernière synchro :</span>
-                <span className="text-muted-foreground" title={formatAbsolute(last.timestamp)}>
-                  {formatRelative(last.timestamp)} · {last.count} avis au catalogue
-                </span>
-              </span>
-            ) : (
-              <span className="text-foreground inline-flex items-start gap-1.5">
-                <IconAlertTriangle size={14} className="text-destructive shrink-0 mt-0.5" />
-                <span className="font-medium shrink-0">Échec :</span>
-                <span className="text-muted-foreground break-words min-w-0">{last.error}</span>
-              </span>
-            )}
-          </div>
-          {next && (
-            <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1.5">
-              <IconClock size={11} />
-              Prochaine synchro automatique : {formatAbsolute(next)}
-            </div>
-          )}
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onSync}
-          disabled={syncing}
-          className="shrink-0 gap-1.5"
-        >
-          <IconRefresh size={14} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Synchro…' : 'Synchroniser'}
-        </Button>
-      </div>
+    <div className="space-y-1.5 text-sm">
+      {!last ? (
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <IconClock size={16} />
+          Jamais synchronisé
+        </p>
+      ) : last.success ? (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <IconCircleCheck size={16} className="text-primary" />
+          <span className="font-medium">Dernière synchronisation</span>
+          <span className="text-muted-foreground" title={formatAbsolute(last.timestamp)}>
+            {formatRelative(last.timestamp)} · {last.count} avis enregistrés
+          </span>
+        </p>
+      ) : (
+        <p className="flex items-start gap-2">
+          <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-destructive" />
+          <span>
+            <span className="font-medium">La dernière synchronisation a échoué :</span>{' '}
+            <span className="break-words text-muted-foreground">{last.error}</span>
+          </span>
+        </p>
+      )}
+      {next && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <IconClock size={14} />
+          Prochaine synchronisation automatique : {formatAbsolute(next)}
+        </p>
+      )}
     </div>
   )
 }

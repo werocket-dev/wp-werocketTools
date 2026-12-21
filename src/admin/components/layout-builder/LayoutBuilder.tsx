@@ -49,7 +49,7 @@ export function LayoutBuilder({ watch, setValue, register }: Props) {
           {/* ── Layouts (colonne gauche) ── */}
           <div className="space-y-2">
             <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Disposition
+              Type
             </Label>
             <div className="space-y-1.5">
               {LAYOUTS.map(({ value, label, description, Icon }) => (
@@ -82,7 +82,7 @@ export function LayoutBuilder({ watch, setValue, register }: Props) {
           {/* ── Paramètres (colonne droite) ── */}
           <div className="space-y-5 md:border-l md:border-border/60 md:pl-6">
             <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-              Paramètres
+              Réglages
             </Label>
 
             {/* Colonnes (grille uniquement) */}
@@ -142,7 +142,7 @@ export function LayoutBuilder({ watch, setValue, register }: Props) {
             {/* Padding carte (sauf minimal) */}
             {!isMinimal && (
               <ResponsiveControl<number>
-                label="Padding carte"
+                label="Marge intérieure des cartes"
                 icon={<IconBoxPadding size={13} />}
                 value={watch('card_padding') as ResponsiveValue<number>}
                 onChange={v => setValue('card_padding', v)}
@@ -193,7 +193,7 @@ export function LayoutBuilder({ watch, setValue, register }: Props) {
 
             {isMinimal && (
               <p className="text-[11px] text-muted-foreground italic leading-relaxed border-l-2 border-border pl-3">
-                Le template Minimal n'utilise pas de carte — padding, coins et ombre n'ont pas d'effet.
+                Le modèle Minimal n'utilise pas de carte : marge intérieure, coins et ombre n'ont pas d'effet.
               </p>
             )}
 

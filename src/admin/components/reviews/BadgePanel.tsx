@@ -84,13 +84,13 @@ export function BadgePanel({ watch, setValue, refreshKey = 0 }: Props) {
             Style
           </Label>
           <ToggleRow
-            label="Fond carte"
+            label="Fond en carte"
             icon={<IconSquare size={14} />}
             checked={watch('badge_card') !== false}
             onChange={v => setValue('badge_card', v, { shouldDirty: true })}
           />
           <p className="text-[11px] text-muted-foreground leading-relaxed px-1">
-            Désactivé : badge transparent, sans fond, bordure ni padding — il s'intègre directement dans votre design.
+            Désactivé : badge transparent, sans fond, bordure ni marge : il se fond dans la mise en page.
           </p>
         </div>
 

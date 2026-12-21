@@ -124,7 +124,7 @@ export function ReviewsPreview({ watch, refreshKey = 0 }: Props) {
       {!usingRealData && (
         <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <IconInfoCircle size={13} />
-          Avis fictifs — synchronisez votre Place ID pour afficher vos vrais avis Google.
+          Avis fictifs : synchronisez la fiche (onglet Connexion) pour afficher vos vrais avis Google.
         </p>
       )}
       <ReviewsLayout settings={settings}>
