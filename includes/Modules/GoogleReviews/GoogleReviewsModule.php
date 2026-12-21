@@ -42,6 +42,25 @@ class GoogleReviewsModule extends AbstractModule {
         if (!is_admin()) {
             add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
         }
+
+        add_action('update_option_' . $this->option_key, [$this, 'purge_on_place_change'], 10, 2);
+    }
+
+    /**
+     * Fiche Google changée ou vidée : on efface avis, note, état de synchro et
+     * cache de l'ancienne fiche. Vider l'identifiant ramène le module à zéro
+     * (utile sur le site modèle, que l'on clone pour chaque client).
+     */
+    public function purge_on_place_change($old, $new): void {
+        $old_place = is_array($old) ? (string) ($old['google_place_id'] ?? '') : '';
+        $new_place = is_array($new) ? (string) ($new['google_place_id'] ?? '') : '';
+        if ($old_place === $new_place) {
+            return;
+        }
+        delete_option(self::STORE_OPTION);
+        delete_option(self::META_OPTION);
+        delete_option(self::LAST_SYNC_OPTION);
+        delete_transient('werocket_google_reviews_' . md5($old_place));
     }
 
     public static function unschedule_cron(): void {
@@ -294,7 +313,21 @@ class GoogleReviewsModule extends AbstractModule {
     /** Note globale + nombre total d'avis (mis à jour à chaque appel API réussi). */
     public function get_meta(): ?array {
         $meta = get_option(self::META_OPTION, null);
-        return is_array($meta) && isset($meta['rating']) ? $meta : null;
+        if (!is_array($meta) || !isset($meta['rating'])) {
+            return null;
+        }
+        $place = (string) ($this->get_settings()['google_place_id'] ?? '');
+        if ($place === '') {
+            return null;
+        }
+        // Note enregistrée avant qu'on y note la fiche : on se fie au catalogue,
+        // qui, lui, connaît sa fiche. Sinon un clone afficherait la note d'un autre lieu.
+        $meta_place = $meta['place_id'] ?? null;
+        if ($meta_place === null) {
+            $store = get_option(self::STORE_OPTION, null);
+            $meta_place = is_array($store) ? ($store['place_id'] ?? '') : '';
+        }
+        return $meta_place === $place ? $meta : null;
     }
 
     public function fetch_reviews(): array {
@@ -391,6 +424,7 @@ class GoogleReviewsModule extends AbstractModule {
         // Note globale + total d'avis pour le badge [werocket_reviews_badge]
         if (isset($primary['rating'])) {
             update_option(self::META_OPTION, [
+                'place_id' => (string) $settings['google_place_id'],
                 'rating'  => round((float) $primary['rating'], 1),
                 'total'   => (int) ($primary['user_ratings_total'] ?? 0),
                 'updated' => time(),
