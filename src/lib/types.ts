@@ -211,6 +211,7 @@ export interface ClickCollectSettings {
 }
 
 export interface RetractationSettings {
+  /** Anciens réglages jamais utilisés par le site : conservés tels quels, plus affichés */
   page_title: string
   endpoint_slug: string
   merchant_notify: boolean
@@ -222,6 +223,9 @@ export interface RetractationSettings {
   email_surface_color: string
   email_logo_id: number
   email_logo_url: string
+  /** Calculés côté serveur, lecture seule */
+  account_url?: string
+  company_logo_url?: string
 }
 
 export type CookiePosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'center'

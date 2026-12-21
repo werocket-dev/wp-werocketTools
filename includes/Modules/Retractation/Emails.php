@@ -104,7 +104,7 @@ class Emails {
         $settings    = get_option('werocket_retractation_settings', []);
         $accent      = (string) ($settings['email_color'] ?? '#0F766E');
         $accent_soft = Frontend::hex_to_rgba($accent, 0.1);
-        $logo_url    = (string) ($settings['email_logo_url'] ?? '');
+        $logo_url    = RetractationModule::email_logo_url((array) $settings);
         $ink         = '#1A1D1F';
         $ink_muted   = '#5F6368';
         $ink_subtle  = '#9AA0A6';

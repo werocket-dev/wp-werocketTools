@@ -33,7 +33,7 @@ $bg_warm     = (string) ($wr_settings['email_bg_color'] ?? '#FAF8F4');
 $surface     = (string) ($wr_settings['email_surface_color'] ?? '#FFFFFF');
 $bg_alt      = \WeRocket\Tools\Modules\Retractation\Frontend::darken_hex($bg_warm, 0.97); // légère teinte plus profonde pour les zones secondaires
 $border      = '#E8EAED';
-$logo_url    = (string) ($wr_settings['email_logo_url'] ?? '');
+$logo_url    = \WeRocket\Tools\Modules\Retractation\RetractationModule::email_logo_url((array) $wr_settings);
 
 $font_display = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 $font_body    = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";

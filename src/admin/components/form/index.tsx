@@ -2,9 +2,9 @@
  * Briques de formulaire communes à toutes les pages de réglages.
  * Une seule version de chaque : mêmes espacements, mêmes libellés, mêmes comportements.
  */
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { IconPhoto, IconRestore, IconTrash } from '@tabler/icons-react'
+import { IconCheck, IconClipboard, IconPhoto, IconRestore, IconTrash } from '@tabler/icons-react'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { openMediaPicker, type WpMediaAttachment } from '@/lib/wp-media'
 import { cn } from '@/lib/utils'
+import { copyToClipboard } from '@/lib/clipboard'
 
 /** Bloc de réglages : une carte avec titre, explication et éventuelle action à droite. */
 export function Section({ title, description, action, children, className, contentClassName }: {
@@ -186,5 +187,34 @@ export function MediaField({ url, onChange, pickerTitle, pickLabel = 'Choisir un
         </div>
       </div>
     </div>
+  )
+}
+
+/** Shortcode cliquable : un clic le copie dans le presse-papier. */
+export function ShortcodeClipboard({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function handleCopy() {
+    if (!(await copyToClipboard(code))) {
+      toast.error('Impossible de copier')
+      return
+    }
+    setCopied(true)
+    toast.success('Shortcode copié dans le presse-papier')
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title="Copier le shortcode"
+      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted hover:bg-muted/70 text-xs font-mono text-foreground/80 transition-all ring-1 ring-border"
+    >
+      {code}
+      {copied
+        ? <IconCheck size={13} className="text-primary shrink-0" />
+        : <IconClipboard size={13} className="text-muted-foreground shrink-0" />}
+    </button>
   )
 }

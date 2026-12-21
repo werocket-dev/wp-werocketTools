@@ -7,13 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   IconEye, IconEyeOff, IconExternalLink, IconRefresh,
-  IconCircleCheck, IconAlertTriangle, IconClock, IconClipboard, IconCheck,
+  IconCircleCheck, IconAlertTriangle, IconClock,  
   IconLayoutGrid, IconPlugConnected, IconStar,
 } from '@tabler/icons-react'
 import { api } from '@/lib/api'
 import { Spinner } from '../components/Spinner'
 import { cn } from '@/lib/utils'
-import { copyToClipboard } from '@/lib/clipboard'
 import { useDirtyTracker, useRegisterSaveForm } from '../context/SaveContext'
 import { ReviewsPreview } from '../components/ReviewsPreview'
 import { LayoutBuilder } from '../components/layout-builder/LayoutBuilder'
@@ -23,7 +22,7 @@ import { BadgePanel } from '../components/reviews/BadgePanel'
 const FORM_ID = 'wr-form-reviews'
 import { TEMPLATE_META } from '@/frontend/reviews/templates'
 import type { ReviewsSettings as TReviewsSettings, ReviewTemplate } from '@/lib/types'
-import { Field, Section, SwitchRow } from '../components/form'
+import { Field, Section, ShortcodeClipboard, SwitchRow } from '../components/form'
 
 const PLACE_ID_FINDER_URL = 'https://developers.google.com/maps/documentation/places/web-service/place-id'
 
@@ -355,30 +354,3 @@ function SyncStatusLine({ status }: { status: SyncStatus }) {
   )
 }
 
-function ShortcodeClipboard({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    if (!(await copyToClipboard(code))) {
-      toast.error('Impossible de copier')
-      return
-    }
-    setCopied(true)
-    toast.success('Shortcode copié dans le presse-papier')
-    setTimeout(() => setCopied(false), 2000)
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      title="Copier le shortcode"
-      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted hover:bg-muted/70 text-xs font-mono text-foreground/80 transition-all ring-1 ring-border"
-    >
-      {code}
-      {copied
-        ? <IconCheck size={13} className="text-primary shrink-0" />
-        : <IconClipboard size={13} className="text-muted-foreground shrink-0" />}
-    </button>
-  )
-}

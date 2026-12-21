@@ -49,6 +49,32 @@ class RetractationModule extends AbstractModule {
 
     public function render_settings(): void {}
 
+    /**
+     * Logo en tête des emails : celui choisi pour le module, sinon celui
+     * d'Infos société (même module inactif), sinon '' (nom du site en texte).
+     */
+    public static function email_logo_url(array $settings): string {
+        $own = (string) ($settings['email_logo_url'] ?? '');
+        return $own !== '' ? $own : self::company_logo_url();
+    }
+
+    private static function company_logo_url(): string {
+        $company = get_option('werocket_company_info_settings', []);
+        $id  = (int) (is_array($company) ? ($company['logo_id'] ?? 0) : 0);
+        $url = $id > 0 ? wp_get_attachment_image_url($id, 'full') : false;
+        return is_string($url) ? $url : '';
+    }
+
+    /** Réglages + valeurs calculées en lecture seule pour l'écran de réglages. */
+    public function get_admin_settings(): array {
+        return $this->get_settings() + [
+            'account_url'      => function_exists('wc_get_account_endpoint_url')
+                ? wc_get_account_endpoint_url(Frontend::ENDPOINT_QUERY_VAR)
+                : '',
+            'company_logo_url' => self::company_logo_url(),
+        ];
+    }
+
     protected function get_default_settings(): array {
         return [
             'page_title'         => __('Demande de rétractation', 'werocket-tools'),

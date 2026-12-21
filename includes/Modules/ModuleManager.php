@@ -14,6 +14,14 @@ use WeRocket\Tools\Modules\Retractation\RetractationModule;
 
 class ModuleManager {
 
+    /**
+     * Drapeau posé quand un module est activé ou désactivé : ses adresses
+     * (ex. « Mon compte → Rétractation ») ne sont enregistrées qu'au chargement
+     * suivant, donc les règles d'URL sont régénérées à ce moment-là. Sans ça,
+     * la page répondait 404 jusqu'à un passage manuel par Réglages → Permaliens.
+     */
+    private const FLUSH_FLAG = 'werocket_tools_flush_rewrite';
+
     /** @var ModuleInterface[] */
     private array $modules = [];
 
@@ -46,6 +54,16 @@ class ModuleManager {
                 $this->active_modules[$id] = $module;
             }
         }
+
+        // Après les modules (priorité 10), qui y déclarent leurs adresses.
+        add_action('init', [$this, 'maybe_flush_rewrite_rules'], 99);
+    }
+
+    public function maybe_flush_rewrite_rules(): void {
+        if (get_option(self::FLUSH_FLAG)) {
+            delete_option(self::FLUSH_FLAG);
+            flush_rewrite_rules(false);
+        }
     }
 
     /**
@@ -73,12 +91,14 @@ class ModuleManager {
     public function activate_module(string $id): bool {
         $options = get_option('werocket_tools_options', []);
         $options['active_modules'][$id] = true;
+        update_option(self::FLUSH_FLAG, 1, false);
         return update_option('werocket_tools_options', $options);
     }
 
     public function deactivate_module(string $id): bool {
         $options = get_option('werocket_tools_options', []);
         $options['active_modules'][$id] = false;
+        update_option(self::FLUSH_FLAG, 1, false);
         return update_option('werocket_tools_options', $options);
     }
 }
