@@ -79,6 +79,20 @@ class GoogleReviewsModule extends AbstractModule {
     /** Clé API Google Places de l'agence, fournie par défaut sur chaque site. */
     private const DEFAULT_GOOGLE_API_KEY = 'AIzaSyAdbeN4FGLGh4DsP63i5DYyQCsSVQ8Zjsw';
 
+    /**
+     * Réglages pour l'écran d'admin : la clé de l'agence n'y est jamais renvoyée
+     * (champ vide = clé de l'agence). Sinon tout administrateur du site, client
+     * compris, pouvait l'afficher. Un champ vide renvoyé à l'enregistrement
+     * redevient la clé de l'agence (sanitize_settings).
+     */
+    public function get_admin_settings(): array {
+        $settings = $this->get_settings();
+        if (($settings['google_api_key'] ?? '') === self::DEFAULT_GOOGLE_API_KEY) {
+            $settings['google_api_key'] = '';
+        }
+        return $settings;
+    }
+
     protected function get_default_settings(): array {
         return [
             'google_place_id' => '',
@@ -362,6 +376,9 @@ class GoogleReviewsModule extends AbstractModule {
         $settings = $this->get_settings();
 
         if (empty($settings['google_place_id']) || empty($settings['google_api_key'])) {
+            // Module volontairement vide (ex. site modèle) : pas un échec à afficher
+            // ni à transmettre aux clones. L'erreur est seulement renvoyée à l'appelant.
+            delete_option(self::LAST_SYNC_OPTION);
             return [
                 'success'   => false,
                 'count'     => 0,
