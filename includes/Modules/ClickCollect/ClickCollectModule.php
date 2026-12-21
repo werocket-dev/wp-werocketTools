@@ -152,6 +152,35 @@ class ClickCollectModule extends AbstractModule {
         ];
     }
 
+    /**
+     * Réglages + zones d'expédition WooCommerce où la méthode est active
+     * (lecture seule, pour la carte « Activation » de l'écran de réglages).
+     */
+    public function get_admin_settings(): array {
+        return $this->get_settings() + ['shipping_zones' => self::active_shipping_zones()];
+    }
+
+    /** @return string[] Noms des zones où la méthode Clic & Collect est ajoutée et activée. */
+    private static function active_shipping_zones(): array {
+        if (!class_exists('WC_Shipping_Zones') || !class_exists('WC_Shipping_Zone')) {
+            return [];
+        }
+        $zones = [];
+        $all = array_map(static fn($z) => new \WC_Shipping_Zone($z['id']), \WC_Shipping_Zones::get_zones());
+        $all[] = new \WC_Shipping_Zone(0); // « Lieux non couverts par vos autres zones »
+        foreach ($all as $zone) {
+            foreach ($zone->get_shipping_methods(true) as $method) {
+                if ($method->id === self::SHIPPING_METHOD_ID) {
+                    $zones[] = $zone->get_id() === 0
+                        ? __('Autres lieux', 'werocket-tools')
+                        : $zone->get_zone_name();
+                    break;
+                }
+            }
+        }
+        return $zones;
+    }
+
     protected function sanitize_settings(array $data): array {
         $clean = [
             'method_title'         => sanitize_text_field($data['method_title'] ?? 'Clic & Collect'),

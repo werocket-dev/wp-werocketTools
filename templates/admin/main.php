@@ -35,6 +35,7 @@ $werocket_assets_ok = \WeRocket\Tools\Admin\ViteAssets::is_entry_available('admi
   data-nonce="<?php echo esc_attr(wp_create_nonce('wp_rest')); ?>"
   data-plugin-url="<?php echo esc_attr(WEROCKET_TOOLS_PLUGIN_URL); ?>"
   data-version="<?php echo esc_attr(WEROCKET_TOOLS_VERSION); ?>"
+  data-admin-url="<?php echo esc_attr(admin_url()); ?>"
 >
   <?php if ($werocket_assets_ok) : ?>
     <div id="werocket-admin-boot-error" class="notice notice-error">

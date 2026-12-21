@@ -3,7 +3,17 @@ import { toast } from 'sonner'
 function getBootstrap() {
   const el = document.getElementById('werocket-admin-root')
   if (!el) throw new Error('werocket-admin-root not found')
-  return el.dataset as { restUrl: string; nonce: string; pluginUrl: string; version: string }
+  return el.dataset as { restUrl: string; nonce: string; pluginUrl: string; version: string; adminUrl?: string }
+}
+
+/**
+ * Adresse d'un écran de l'admin WordPress (ex. adminUrl('admin.php?page=wc-settings')).
+ * Fournie par PHP (admin_url()) : juste même si WordPress est installé dans un
+ * sous-dossier, au lieu d'un « /wp-admin/ » écrit en dur.
+ */
+export function adminUrl(path = ''): string {
+  const base = getBootstrap().adminUrl || `${window.location.origin}/wp-admin/`
+  return base.replace(/\/?$/, '/') + path.replace(/^\//, '')
 }
 
 // Évite les reloads en boucle si plusieurs requêtes échouent en parallèle.

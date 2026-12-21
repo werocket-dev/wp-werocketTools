@@ -206,6 +206,8 @@ export interface ClickCollectSettings {
   panel_border_color: string
   text_color: string
   locations: ClickCollectLocation[]
+  /** Calculé côté serveur, lecture seule : zones WooCommerce où la méthode est active */
+  shipping_zones?: string[]
 }
 
 export interface RetractationSettings {
