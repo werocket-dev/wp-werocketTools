@@ -26,7 +26,7 @@ includes/
     ├── Cookies/              # CookiesModule, LegalPages (banner legal links), Scanner, GoogleFontsLocalizer
     ├── GoogleReviews/
     ├── CompanyInfo/          # Identity, SIRENE, legal page texts, Breakdance dynamic data, CPT mirror
-    ├── LoginPage/            # wp-login.php customization (settings migrated from CompanyInfo once)
+    ├── LoginPage/            # wp-login.php customization: layouts split | card (card = Werocket look); settings migrated from CompanyInfo once, from ASE Pro's login customizer once (idle while ASE's is on)
     ├── Security/             # Custom login URL (LoginUrl), login attempt limit (LoginLimiter), author slugs (AuthorSlugs), [obfuscate] (EmailShortcode); takes over ASE, abilities for agents
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce

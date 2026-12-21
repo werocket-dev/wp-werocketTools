@@ -1,8 +1,9 @@
 <?php
 /**
- * Personnalisation de la page wp-login.php (logo société + layout 2 colonnes
- * avec image de couverture). Branchée par le module « Page de connexion »
- * quand il est actif ; logo et nom viennent d'Infos société.
+ * Personnalisation de la page wp-login.php : formulaire + image sur la moitié
+ * droite (« split »), ou carte blanche centrée sur une image plein écran
+ * (« card », le look des sites Werocket). Branchée par le module « Page de
+ * connexion » quand il est actif.
  */
 
 namespace WeRocket\Tools\Modules\LoginPage;
@@ -33,6 +34,10 @@ class LoginCustomizer {
         return $this->settings ??= ($this->settings_provider)();
     }
 
+    private function layout(): string {
+        return ($this->settings()['login_layout'] ?? '') === 'card' ? 'card' : 'split';
+    }
+
     private function is_enabled(): bool {
         return !empty($this->settings()['login_enabled']);
     }
@@ -44,6 +49,7 @@ class LoginCustomizer {
     public function filter_body_class(array $classes): array {
         if ($this->is_enabled()) {
             $classes[] = 'wr-login-custom';
+            $classes[] = 'wr-login-' . $this->layout();
         }
         return $classes;
     }
@@ -84,6 +90,12 @@ class LoginCustomizer {
         // #abc → #aabbcc pour pouvoir suffixer l'alpha hex de l'ombre
         if (strlen($btn_bg) === 4) {
             $btn_bg = '#' . $btn_bg[1] . $btn_bg[1] . $btn_bg[2] . $btn_bg[2] . $btn_bg[3] . $btn_bg[3];
+        }
+
+        $this->print_hidden_elements($settings);
+        if ($this->layout() === 'card') {
+            $this->print_card_styles($settings, $show_logo ? $logo_url : '', $logo_size, $btn_bg, $btn_text);
+            return;
         }
         ?>
 <style id="werocket-login-custom">
@@ -150,7 +162,7 @@ body.wr-login-custom .login input[type=email] {
     box-shadow: none;
 }
 
-body.wr-login-custom .wp-core-ui .button-primary {
+body.wr-login-custom.wp-core-ui .button-primary {
     border-radius: 999px;
     padding: 0.55rem 1.5rem;
     font-weight: 600;
@@ -167,8 +179,8 @@ body.wr-login-custom .wp-core-ui .button-primary {
 }
 
 <?php if ($btn_bg !== ''): ?>
-body.wr-login-custom .wp-core-ui .button-primary:hover,
-body.wr-login-custom .wp-core-ui .button-primary:focus {
+body.wr-login-custom.wp-core-ui .button-primary:hover,
+body.wr-login-custom.wp-core-ui .button-primary:focus {
     background: <?php echo esc_html($btn_bg); ?> !important;
     filter: brightness(0.92);
 }
@@ -245,6 +257,130 @@ body.wr-login-custom.login form { transition: box-shadow .2s ease; }
 <?php
     }
 
+    /** « Se souvenir de moi » et « ← Aller sur le site », masqués au choix. */
+    private function print_hidden_elements(array $settings): void {
+        $selectors = [];
+        if (!empty($settings['login_hide_remember'])) {
+            $selectors[] = 'body.wr-login-custom .forgetmenot';
+        }
+        if (!empty($settings['login_hide_back_link'])) {
+            $selectors[] = 'body.wr-login-custom #backtoblog';
+        }
+        if ($selectors) {
+            echo '<style id="werocket-login-hide">' . implode(', ', $selectors) . " { display: none !important; }</style>\n";
+        }
+    }
+
+    /**
+     * Carte blanche centrée sur une image (ou une couleur) plein écran : reprend
+     * le CSS que le site modèle mettait dans ASE. Le bouton prend la couleur
+     * choisie, le contour des champs au clic aussi.
+     */
+    private function print_card_styles(array $settings, string $logo_url, int $logo_size, string $btn_bg, string $btn_text): void {
+        $cover_url = (string) ($settings['login_cover_url'] ?? '');
+        $bg_color  = (string) ($settings['login_background_color'] ?? '') ?: '#f0f0f1';
+        $accent    = $btn_bg !== '' ? $btn_bg : '#2271b1';
+        $on_accent = $btn_text !== '' ? $btn_text : '#ffffff';
+        ?>
+<style id="werocket-login-custom">
+body.wr-login-card:not(.interim-login) {
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    display: grid;
+    place-content: center;
+    background: <?php echo esc_html($bg_color); ?><?php if ($cover_url !== ''): ?> url(<?php echo esc_url($cover_url); ?>) center / cover no-repeat<?php endif; ?>;
+}
+body.wr-login-card #login {
+    width: min(380px, calc(100vw - 32px));
+    margin: 0;
+    padding: 32px;
+    box-sizing: border-box;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+body.wr-login-card.interim-login #login { box-shadow: none; }
+<?php if ($logo_url !== ''): ?>
+body.wr-login-card #login h1 a {
+    background-image: url(<?php echo esc_url($logo_url); ?>) !important;
+    background-size: contain !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    width: 100% !important;
+    height: <?php echo $logo_size; ?>px !important;
+    margin: 0 auto 24px !important;
+    text-indent: -9999px;
+}
+<?php endif; ?>
+body.wr-login-card #loginform,
+body.wr-login-card #registerform,
+body.wr-login-card #lostpasswordform {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+body.wr-login-card #login label {
+    display: block;
+    width: 100%;
+    padding-bottom: 6px;
+    color: #111827;
+    font-weight: 600;
+    font-size: 14px;
+}
+body.wr-login-card #login .forgetmenot label { display: inline; padding: 0; font-weight: 400; }
+body.wr-login-card #login input[type=text],
+body.wr-login-card #login input[type=password],
+body.wr-login-card #login input[type=email] {
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    font-size: 16px;
+    padding: 8px 12px;
+    background: #fff;
+    box-shadow: none;
+}
+body.wr-login-card #login input[type=text]:focus,
+body.wr-login-card #login input[type=password]:focus,
+body.wr-login-card #login input[type=email]:focus {
+    border-color: <?php echo esc_html($accent); ?>;
+    box-shadow: 0 0 0 3px <?php echo esc_html($accent); ?>59;
+    outline: none;
+}
+body.wr-login-card #login .button-primary {
+    float: none;
+    width: 100%;
+    margin-top: 16px;
+    padding: 10px 20px;
+    min-height: 0;
+    line-height: 1.4;
+    border: 0;
+    border-radius: 999px;
+    background: <?php echo esc_html($accent); ?>;
+    color: <?php echo esc_html($on_accent); ?>;
+    font-weight: 700;
+    text-shadow: none;
+    box-shadow: none;
+    transition: background .2s ease, color .2s ease;
+}
+body.wr-login-card #login .button-primary:hover,
+body.wr-login-card #login .button-primary:focus {
+    background: #fff;
+    color: #111827;
+    box-shadow: inset 0 0 0 2px <?php echo esc_html($accent); ?>;
+}
+body.wr-login-card #login .submit { clear: both; }
+body.wr-login-card #login #nav,
+body.wr-login-card #login #backtoblog { text-align: center; margin: 16px 0 0; padding: 0; }
+body.wr-login-card #login #nav a,
+body.wr-login-card #login #backtoblog a { color: #475569; }
+body.wr-login-card .privacy-policy-page-link { margin: 16px 0 0; }
+</style>
+<?php
+    }
+
     /**
      * Injecté en fin de body — devient la colonne 2 via CSS grid.
      *
@@ -255,7 +391,7 @@ body.wr-login-custom.login form { transition: box-shadow .2s ease; }
      * via object-fit même si la cellule grid se redimensionne.
      */
     public function render_cover(): void {
-        if (!$this->is_enabled()) {
+        if (!$this->is_enabled() || $this->layout() === 'card') {
             return;
         }
         $cover_url = $this->settings()['login_cover_url'] ?? '';

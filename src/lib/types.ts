@@ -167,16 +167,26 @@ export interface CompanyInfoSettings {
 
 /** Module « Page de connexion » */
 export interface LoginPageSettings {
+  /** split = image sur la moitié droite, card = carte centrée sur une image plein écran */
+  login_layout: 'split' | 'card'
   login_show_logo: boolean
+  /** 0 = logo d'Infos société */
+  login_logo_id: number
   login_cover_id: number
+  /** Fond sans image (mise en page card) */
+  login_background_color: string
   login_logo_size: number
   /** '' = couleur WordPress par défaut */
   login_button_bg_color: string
   login_button_text_color: string
+  login_hide_remember: boolean
+  login_hide_back_link: boolean
   /** Calculés côté serveur, lecture seule */
   login_cover_url?: string
+  login_logo_url?: string
   logo_url?: string
   company_name?: string
+  ase_customizer?: boolean
 }
 
 export interface CompanyVariable {
