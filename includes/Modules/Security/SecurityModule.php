@@ -1,7 +1,8 @@
 <?php
 /**
- * Module « Sécurité » : adresse de connexion personnalisée et limite des
- * tentatives de connexion (reprend ces fonctions d'Admin and Site Enhancements).
+ * Module « Sécurité » : adresse de connexion personnalisée, limite des
+ * tentatives de connexion, identifiants des auteurs masqués et adresses email
+ * protégées des robots (reprend ces fonctions d'Admin and Site Enhancements).
  *
  * Tant qu'ASE gère encore une fonction (extension active et réglage allumé),
  * l'équivalent ici reste en veille : rien ne change sur le site. Les réglages
@@ -18,13 +19,14 @@ class SecurityModule extends AbstractModule {
 
     protected string $id = 'security';
     protected string $name = 'Sécurité';
-    protected string $description = 'Adresse de connexion propre à ce site et limite des tentatives de connexion.';
+    protected string $description = 'Adresse de connexion propre à ce site, limite des tentatives, identifiants des auteurs et emails cachés aux robots.';
     protected string $icon = '';
     protected string $option_key = 'werocket_security_settings';
 
     private const ASE_OPTION      = 'admin_site_enhancements';
     private const PLUGIN_OPTION   = 'werocket_tools_options';
     private const MIGRATED_OPTION = 'werocket_security_migrated';
+    private const PRIVACY_MIGRATED_OPTION = 'werocket_security_privacy_migrated';
     public const CHANGED_OPTION   = 'werocket_login_url_changed';
     private const RESERVED        = ['wp-admin', 'wp-login', 'wp-content', 'wp-includes', 'wp-json', 'login', 'admin', 'dashboard', 'not_found', 'feed', 'sitemap'];
 
@@ -42,6 +44,12 @@ class SecurityModule extends AbstractModule {
         }
         if (!empty($s['limit_login_enabled']) && !self::ase_handles('limit_login_attempts')) {
             (new LoginLimiter((int) $s['login_max_attempts'], (int) $s['login_lock_minutes'], (int) $s['login_max_lockouts']))->register();
+        }
+        if (!empty($s['hide_author_slugs']) && !self::ase_handles('obfuscate_author_slugs')) {
+            (new AuthorSlugs())->register();
+        }
+        if (!empty($s['email_shortcode']) && !self::ase_handles('obfuscate_email_address')) {
+            (new EmailShortcode())->register();
         }
         add_action('admin_init', [$this, 'replace_inherited_login_slug']);
         add_action('admin_notices', [$this, 'changed_notice']);
@@ -78,6 +86,8 @@ class SecurityModule extends AbstractModule {
             'login_max_attempts'  => 3,
             'login_lock_minutes'  => 20,
             'login_max_lockouts'  => 3,
+            'hide_author_slugs'   => true,
+            'email_shortcode'     => true,
         ];
     }
 
@@ -96,6 +106,8 @@ class SecurityModule extends AbstractModule {
             'login_max_attempts'  => max(2, min(20, absint($data['login_max_attempts'] ?? 3))),
             'login_lock_minutes'  => max(5, min(1440, absint($data['login_lock_minutes'] ?? 20))),
             'login_max_lockouts'  => max(1, min(20, absint($data['login_max_lockouts'] ?? 3))),
+            'hide_author_slugs'   => !empty($data['hide_author_slugs']),
+            'email_shortcode'     => !empty($data['email_shortcode']),
         ];
     }
 
@@ -106,6 +118,8 @@ class SecurityModule extends AbstractModule {
             'login_url'       => $info['login_url'],
             'managed_by'      => $info['managed_by'],
             'ase_limit'       => self::ase_handles('limit_login_attempts'),
+            'ase_authors'     => self::ase_handles('obfuscate_author_slugs'),
+            'ase_email'       => self::ase_handles('obfuscate_email_address'),
             'kill_switch'     => defined('WEROCKET_DISABLE_LOGIN_URL') && WEROCKET_DISABLE_LOGIN_URL,
             'changed_at'      => (int) get_option(self::CHANGED_OPTION, 0),
         ];
@@ -197,6 +211,7 @@ class SecurityModule extends AbstractModule {
 
     private static function migrate_from_ase(): void {
         if (get_option(self::MIGRATED_OPTION)) {
+            self::migrate_privacy_once();
             return;
         }
         $ase = self::ase();
@@ -214,6 +229,10 @@ class SecurityModule extends AbstractModule {
             $own['login_max_lockouts'] = (int) (($ase['login_lockout_maxcount'] ?? 3) ?: 3);
             $activate = true;
         }
+        $own = self::take_ase_privacy($ase, $own);
+        if (!empty($ase['obfuscate_author_slugs']) || !empty($ase['obfuscate_email_address'])) {
+            $activate = true;
+        }
         if ($own !== self::own()) {
             update_option('werocket_security_settings', $own);
         }
@@ -224,6 +243,29 @@ class SecurityModule extends AbstractModule {
             update_option(self::PLUGIN_OPTION, $options);
         }
         update_option(self::MIGRATED_OPTION, time(), false);
+        update_option(self::PRIVACY_MIGRATED_OPTION, time(), false);
+    }
+
+    /** Auteurs et emails : reprend l'état d'ASE (allumé ou éteint) quand ASE a une valeur. */
+    private static function take_ase_privacy(array $ase, array $own): array {
+        foreach (['obfuscate_author_slugs' => 'hide_author_slugs', 'obfuscate_email_address' => 'email_shortcode'] as $from => $to) {
+            if (array_key_exists($from, $ase)) {
+                $own[$to] = !empty($ase[$from]);
+            }
+        }
+        return $own;
+    }
+
+    /** Sites migrés avant l'arrivée des fonctions auteurs / emails : une reprise de plus. */
+    private static function migrate_privacy_once(): void {
+        if (get_option(self::PRIVACY_MIGRATED_OPTION)) {
+            return;
+        }
+        $own = self::take_ase_privacy(self::ase(), self::own());
+        if ($own !== self::own()) {
+            update_option('werocket_security_settings', $own);
+        }
+        update_option(self::PRIVACY_MIGRATED_OPTION, time(), false);
     }
 
     // ── Capacités pour les agents (Abilities API, WordPress 6.9+) ────────

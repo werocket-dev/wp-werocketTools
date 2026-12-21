@@ -21,12 +21,16 @@ interface FormValues {
   login_max_attempts: number
   login_lock_minutes: number
   login_max_lockouts: number
+  hide_author_slugs: boolean
+  email_shortcode: boolean
 }
 interface Computed {
   home_url: string
   login_url: string
   managed_by: 'werocket' | 'ase' | 'none'
   ase_limit: boolean
+  ase_authors: boolean
+  ase_email: boolean
   kill_switch: boolean
   changed_at: number
 }
@@ -58,9 +62,9 @@ export function SecuritySettings() {
   const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   const apply = useCallback((s: Settings) => {
-    const { home_url, login_url, managed_by, ase_limit, kill_switch, changed_at, ...values } = s
+    const { home_url, login_url, managed_by, ase_limit, ase_authors, ase_email, kill_switch, changed_at, ...values } = s
     reset(values)
-    setComputed({ home_url, login_url, managed_by, ase_limit, kill_switch, changed_at })
+    setComputed({ home_url, login_url, managed_by, ase_limit, ase_authors, ase_email, kill_switch, changed_at })
     setSavedSlug(values.login_slug)
     markClean()
   }, [reset, markClean])
@@ -185,6 +189,24 @@ export function SecuritySettings() {
           <Field label="Durée du blocage (minutes)"><Input type="number" min={5} max={1440} {...register('login_lock_minutes')} /></Field>
           <Field label="Blocages avant 24 h" hint="Après autant de blocages, l'adresse est bloquée une journée."><Input type="number" min={1} max={20} {...register('login_max_lockouts')} /></Field>
         </div>
+      </Section>
+
+      <Section title="Discrétion" description="Ce que le site laisse voir aux robots qui cherchent des comptes ou des adresses email.">
+        {(computed.ase_authors || computed.ase_email) && (
+          <Notice>Admin and Site Enhancements s'en charge encore sur ce site ; ces réglages prendront le relais quand vous couperez la fonction dans ASE.</Notice>
+        )}
+        <SwitchRow
+          label="Masquer l'identifiant des auteurs"
+          description="Les pages d'auteur (/author/…) affichent un code à la place de l'identifiant de connexion, qui n'est plus visible nulle part sur le site."
+          checked={!!watch('hide_author_slugs')}
+          onChange={v => setValue('hide_author_slugs', v)}
+        />
+        <SwitchRow
+          label="Protéger les adresses email"
+          description={<>Une adresse placée avec le shortcode <code>[obfuscate email="contact@exemple.fr"]</code> reste lisible pour les visiteurs mais pas pour les robots. Ajoutez <code>link="yes"</code> pour qu'elle soit cliquable.</>}
+          checked={!!watch('email_shortcode')}
+          onChange={v => setValue('email_shortcode', v)}
+        />
       </Section>
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
