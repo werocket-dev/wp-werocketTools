@@ -1,7 +1,7 @@
 <?php
 /**
  * Problèmes bloquants affichés hors de la page du plugin, pour les
- * administrateurs : un bloc en tête de l'accueil WordPress, et une notice
+ * administrateurs : un bloc pleine largeur en tête de l'accueil WordPress, et une notice
  * d'une ligne sur les autres pages de l'admin. Ni l'un ni l'autre ne se
  * masque : ils disparaissent quand les problèmes sont corrigés.
  */
@@ -12,7 +12,6 @@ use WeRocket\Tools\Modules\ModuleManager;
 
 class AdminAlerts {
 
-    private const WIDGET_ID   = 'werocket_launch_blockers';
     private const FIX_ACTION  = 'werocket_site_fix';
     private const PLUGIN_PAGE = 'werocket-tools';
 
@@ -26,59 +25,8 @@ class AdminAlerts {
     }
 
     public function init(): void {
-        add_action('wp_dashboard_setup', [$this, 'register_widget']);
         add_action('admin_notices', [$this, 'render_notice']);
         add_action('admin_post_' . self::FIX_ACTION, [$this, 'handle_fix']);
-    }
-
-    public function register_widget(): void {
-        if (!current_user_can('manage_options') || !$this->alerts()) {
-            return;
-        }
-        wp_add_dashboard_widget(
-            self::WIDGET_ID,
-            esc_html__('WeRocket Tools · à corriger avant la mise en ligne', 'werocket-tools'),
-            [$this, 'render_widget'],
-            null,
-            null,
-            'normal',
-            'high'
-        );
-    }
-
-    public function render_widget(): void {
-        $alerts = $this->alerts();
-        ?>
-        <style>
-            #<?php echo esc_attr(self::WIDGET_ID); ?> { border-color: #d63638; border-left-width: 4px; }
-            #<?php echo esc_attr(self::WIDGET_ID); ?> .postbox-header { background: #fcf0f1; }
-            #<?php echo esc_attr(self::WIDGET_ID); ?> .postbox-header h2 { color: #8a2424; }
-            .wr-blockers { margin: 0; }
-            .wr-blockers li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; margin: 0; border-bottom: 1px solid #f0f0f1; }
-            .wr-blockers li:last-child { border-bottom: 0; }
-            .wr-blockers strong { display: block; color: #1d2327; }
-            .wr-blockers span { display: block; color: #50575e; margin-top: 2px; }
-            .wr-blockers .button { flex-shrink: 0; }
-            .wr-blockers-foot { display: flex; justify-content: space-between; margin-top: 4px; color: #50575e; }
-        </style>
-        <ul class="wr-blockers">
-            <?php foreach ($alerts as $alert): ?>
-                <li>
-                    <div>
-                        <strong><?php echo esc_html($alert['title']); ?></strong>
-                        <span><?php echo esc_html($alert['hint']); ?></span>
-                    </div>
-                    <a class="button button-primary" href="<?php echo esc_url($this->action_url($alert)); ?>">
-                        <?php echo esc_html($alert['action']); ?>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-        <p class="wr-blockers-foot">
-            <span><?php esc_html_e('Ce bloc disparaît une fois les problèmes corrigés.', 'werocket-tools'); ?></span>
-            <a href="<?php echo esc_url(admin_url('admin.php?page=' . self::PLUGIN_PAGE)); ?>"><?php esc_html_e('Ouvrir WeRocket Tools', 'werocket-tools'); ?></a>
-        </p>
-        <?php
     }
 
     public function render_notice(): void {
@@ -86,14 +34,20 @@ class AdminAlerts {
             return;
         }
         $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        // L'accueil a son bloc, la page du plugin son bandeau : pas de doublon.
-        if ($screen && ($screen->id === 'dashboard' || str_ends_with((string) $screen->id, '_page_' . self::PLUGIN_PAGE))) {
+        // La page du plugin a son propre bandeau : pas de doublon.
+        if ($screen && str_ends_with((string) $screen->id, '_page_' . self::PLUGIN_PAGE)) {
+            return;
+        }
+        if (!$this->alerts()) {
+            return;
+        }
+        // Accueil : le bloc détaillé, pleine largeur au-dessus des widgets (un widget
+        // serait rangé dans une colonne et pourrait être masqué par « Options de l'écran »).
+        if ($screen && $screen->id === 'dashboard') {
+            $this->render_block();
             return;
         }
         $count = count($this->alerts());
-        if ($count === 0) {
-            return;
-        }
         printf(
             // « system-notice » sans « notice-error » : Admin and Site Enhancements range
             // sinon la notice dans son tiroir « Notifications », où elle passerait inaperçue.
@@ -106,6 +60,44 @@ class AdminAlerts {
             esc_url(admin_url('admin.php?page=' . self::PLUGIN_PAGE)),
             esc_html(_n('Voir le problème', 'Voir les problèmes', $count, 'werocket-tools'))
         );
+    }
+
+    private function render_block(): void {
+        ?>
+        <style>
+            .wr-blockers-box { padding: 0; border: 1px solid #d63638; border-left-width: 4px; background: #fff; }
+            .wr-blockers-box h2 { margin: 0; padding: 10px 16px; font-size: 14px; line-height: 1.4; color: #8a2424; background: #fcf0f1; border-bottom: 1px solid #f0d0d2; }
+            .wr-blockers { margin: 0; padding: 0 16px; }
+            .wr-blockers li { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 12px 0; margin: 0; border-bottom: 1px solid #f0f0f1; }
+            .wr-blockers li:last-child { border-bottom: 0; }
+            .wr-blockers strong { display: block; color: #1d2327; }
+            .wr-blockers span { display: block; color: #50575e; margin-top: 2px; }
+            .wr-blockers .button { flex-shrink: 0; }
+            .wr-blockers-box .wr-blockers-foot { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 16px; color: #50575e; border-top: 1px solid #f0f0f1; }
+            @media (max-width: 600px) { .wr-blockers li { flex-direction: column; align-items: flex-start; } }
+        </style>
+        <!-- « system-notice » sans « notice-error » : voir render_notice(). -->
+        <div class="notice system-notice wr-blockers-box">
+            <h2><?php esc_html_e('WeRocket Tools · à corriger avant la mise en ligne', 'werocket-tools'); ?></h2>
+            <ul class="wr-blockers">
+                <?php foreach ($this->alerts() as $alert): ?>
+                    <li>
+                        <div>
+                            <strong><?php echo esc_html($alert['title']); ?></strong>
+                            <span><?php echo esc_html($alert['hint']); ?></span>
+                        </div>
+                        <a class="button button-primary" href="<?php echo esc_url($this->action_url($alert)); ?>">
+                            <?php echo esc_html($alert['action']); ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="wr-blockers-foot">
+                <span><?php esc_html_e('Ce bloc disparaît une fois les problèmes corrigés.', 'werocket-tools'); ?></span>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=' . self::PLUGIN_PAGE)); ?>"><?php esc_html_e('Ouvrir WeRocket Tools', 'werocket-tools'); ?></a>
+            </p>
+        </div>
+        <?php
     }
 
     /** Correction en un clic depuis l'accueil WordPress. */
