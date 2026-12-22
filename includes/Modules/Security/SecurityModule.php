@@ -146,6 +146,15 @@ class SecurityModule extends AbstractModule {
         return is_array($o) ? $o : [];
     }
 
+    /**
+     * ASE est-il actif ? Ses réglages ne sont repris que dans ce cas : sur un
+     * site où ASE a été désactivé, ses réglages restés en base ne doivent pas
+     * rallumer d'eux-mêmes une ancienne adresse de connexion ou un ancien habillage.
+     */
+    public static function ase_active(): bool {
+        return defined('ASENHA_VERSION');
+    }
+
     /** ASE est-il actif avec cette fonction allumée ? */
     public static function ase_handles(string $feature): bool {
         return defined('ASENHA_VERSION') && !empty(self::ase()[$feature]);
@@ -210,6 +219,9 @@ class SecurityModule extends AbstractModule {
     // ── Reprise des réglages d'ASE (une fois par site) ───────────────────
 
     private static function migrate_from_ase(): void {
+        if (!self::ase_active()) {
+            return; // reprise remise au jour où ASE sera actif, sinon jamais
+        }
         if (get_option(self::MIGRATED_OPTION)) {
             self::migrate_privacy_once();
             return;

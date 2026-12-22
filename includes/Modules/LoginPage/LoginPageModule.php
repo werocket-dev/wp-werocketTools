@@ -124,7 +124,7 @@ class LoginPageModule extends AbstractModule {
      * reproduit celui du site modèle.
      */
     private static function migrate_from_ase(): void {
-        if (get_option(self::ASE_MIGRATED)) {
+        if (get_option(self::ASE_MIGRATED) || !SecurityModule::ase_active()) {
             return;
         }
         $ase = get_option(self::ASE_OPTION, []);
