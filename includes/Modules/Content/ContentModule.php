@@ -74,7 +74,7 @@ class ContentModule extends AbstractModule {
 
     /** Reprend une fois les types triés dans ASE ; active le module si ASE servait à ça. */
     private static function migrate_from_ase(): void {
-        if (get_option(self::MIGRATED_OPTION)) {
+        if (get_option(self::MIGRATED_OPTION) || !SecurityModule::ase_active()) {
             return;
         }
         $ase = get_option('admin_site_enhancements', []);
