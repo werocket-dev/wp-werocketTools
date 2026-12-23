@@ -27,6 +27,7 @@ class Plugin {
 
     public function init(): void {
         $this->load_textdomain();
+        (new PreprodIndexing())->init();
         $this->init_modules();
         $this->init_rest_api();
 
