@@ -17,6 +17,7 @@ import { CompanyInfoSettings } from './pages/CompanyInfoSettings'
 import { LoginPageSettings } from './pages/LoginPageSettings'
 import { SecuritySettings } from './pages/SecuritySettings'
 import { ContentSettings } from './pages/ContentSettings'
+import { SeoSettings } from './pages/SeoSettings'
 import { api } from '@/lib/api'
 import type { Module } from '@/lib/types'
 import { ModuleIcon } from '@/lib/module-icons'
@@ -139,6 +140,7 @@ function AppShell() {
                     {tab === 'login_page' && <LoginPageSettings />}
                     {tab === 'security' && <SecuritySettings />}
                     {tab === 'content' && <ContentSettings />}
+                    {tab === 'seo' && <SeoSettings />}
                   </div>
                 </>
               )}

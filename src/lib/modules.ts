@@ -7,6 +7,7 @@ export const MODULE_CATEGORIES: Record<string, ModuleCategory> = {
   login_page: 'wordpress',
   security: 'wordpress',
   content: 'wordpress',
+  seo: 'wordpress',
   retractation: 'woocommerce',
   click_collect: 'woocommerce',
 }

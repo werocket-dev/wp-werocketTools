@@ -29,6 +29,7 @@ includes/
     ├── LoginPage/            # wp-login.php customization: layouts split | card (card = Werocket look); settings migrated from CompanyInfo once, from ASE Pro's login customizer once (idle while ASE's is on)
     ├── Security/             # Custom login URL (LoginUrl), login attempt limit (LoginLimiter), author slugs (AuthorSlugs), [obfuscate] (EmailShortcode); takes over ASE, abilities for agents
     ├── Content/              # Duplicator (« Dupliquer » link, admin-post), PageOrder (« Ordre » submenu, own Vite entry admin/page-order.tsx)
+    ├── Seo/                  # « Référencement » : Search Console + Bing via the Werocket relay (HubClient), verification tags in wp_head
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce
 src/
@@ -74,6 +75,10 @@ wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `glo
 - Duplicate: draft copy (meta incl. `_breakdance_data` re-slashed, terms), editors and admins only (`edit_others_posts` + `edit_post`); Breakdance CSS caches and edit locks are not copied.
 - Order: « Ordre » submenu per chosen post type (default `page`), REST `/content/order` GET/POST (one level = same parent; capability `edit_others_posts` of the type, not manage_options). Admin lists sort by `menu_order title`; new items go last.
 - Idle while ASE handles `enable_duplication` / `content_order`; ASE's `content_order_for` copied once (`werocket_content_migrated`).
+
+### Référencement (module `seo`)
+
+Google and Bing access never lives on client sites: the agency keys sit on the relay « Werocket SEO Hub » (separate repo `we-wp-werocket-seo-hub`, hosted on seo.werocket.fr). The site stores only an encrypted token in `werocket_seo_link` and the two verification tags (printed even when the module is off, removed if the site URL changes). Relay URL: `WEROCKET_SEO_HUB_URL` / filter `werocket_seo_hub_url`. Routes: `/seo/status|connect|callback|verify|sitemap|inspect|unlink` (admin) and `/seo/challenge` (public, answers the relay during linking only).
 
 ## Frontend Shortcodes
 
