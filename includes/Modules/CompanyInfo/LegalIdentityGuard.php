@@ -11,6 +11,9 @@
  *    fichier du plugin ne suffit pas. On remplace, une seule fois par site, ces
  *    passages précis par des variables {company.*}, sans toucher au reste du
  *    texte (les retouches faites à la main sont conservées).
+ *    Exception : « AF Media (Werocket) » dans la phrase « Sous-traitants » est
+ *    exact, l'agence y est citée comme prestataire. La v2 (1.2.34) l'avait
+ *    remplacé aussi ; la v3 le rétablit.
  *
  * 2. L'identité héritée du site modèle. Un site créé depuis le modèle arrive
  *    avec le SIREN de l'agence dans werocket_company_info_settings et la fiche
@@ -34,7 +37,7 @@ final class LegalIdentityGuard {
     private const AGENCY_HOSTS = ['werocket.fr'];
 
     /** Version des corrections de textes légaux déjà appliquées sur le site. */
-    private const LEGAL_VERSION        = 2;
+    private const LEGAL_VERSION        = 3;
     private const LEGAL_VERSION_OPTION = 'werocket_company_legal_version';
 
     /** Horodatage du retrait de l'identité de l'agence (affiché dans le tableau de bord). */
@@ -61,12 +64,18 @@ final class LegalIdentityGuard {
             return; // jamais enregistré : les modèles par défaut (déjà corrigés) s'appliquent
         }
 
-        $changed = false;
+        $changed       = false;
+        $legal_version = (int) get_option(self::LEGAL_VERSION_OPTION, 0);
 
-        if ((int) get_option(self::LEGAL_VERSION_OPTION, 0) < self::LEGAL_VERSION) {
+        if ($legal_version < self::LEGAL_VERSION) {
             foreach (['legal_privacy' => 'privacy', 'legal_mentions' => 'mentions'] as $key => $type) {
                 if (!isset($stored[$key]) || !is_string($stored[$key]) || $stored[$key] === '') continue;
-                $fixed = self::fix_legal_text($stored[$key], $type);
+                // Déjà passé par la v2 : ne pas rejouer ses remplacements sur un texte
+                // retouché depuis, seulement réparer la phrase « Sous-traitants ».
+                $fixed = $legal_version < 2 ? self::fix_legal_text($stored[$key], $type) : $stored[$key];
+                if ($type === 'privacy') {
+                    $fixed = self::restore_agency_subcontractor($fixed);
+                }
                 if ($fixed !== $stored[$key]) {
                     $stored[$key] = $fixed;
                     $changed = true;
@@ -95,7 +104,7 @@ final class LegalIdentityGuard {
             }
         }
 
-        if ((int) get_option(self::LEGAL_VERSION_OPTION, 0) < self::LEGAL_VERSION) {
+        if ($legal_version < self::LEGAL_VERSION) {
             update_option(self::LEGAL_VERSION_OPTION, self::LEGAL_VERSION, true);
         }
     }
@@ -126,6 +135,19 @@ final class LegalIdentityGuard {
     }
 
     /**
+     * Rétablit l'agence comme sous-traitant là où la v2 avait mis le client :
+     * « {company.commercial_name} (Werocket) » → « AF Media (Werocket) ».
+     * La mention « (Werocket) » ne peut désigner que l'agence. Idempotent.
+     */
+    public static function restore_agency_subcontractor(string $html): string {
+        return preg_replace(
+            '/\{company\.commercial_name\}(?=(?:\s|&nbsp;|\x{00A0}|<[^>]*>)*\(\s*Werocket\s*\))/iu',
+            'AF Media',
+            $html
+        ) ?? $html;
+    }
+
+    /**
      * Remplace dans un texte légal les seuls passages qui désignent l'agence
      * (AF Media, son RCS, son adresse, sa gérante, hello@werocket.fr comme
      * contact RGPD) par des variables. Idempotent ; le reste du texte est
@@ -150,7 +172,12 @@ final class LegalIdentityGuard {
             ) ?? $html;
             $html = preg_replace('/(<p>)(?:\s|&nbsp;|\x{00A0})+(En cas de modification)/u', '$1$2', $html) ?? $html;
 
-            $html = preg_replace('/AF' . $sp . 'Media/iu', '{company.commercial_name}', $html) ?? $html;
+            // Sauf « AF Media (Werocket) » : l'agence, citée à raison comme sous-traitant.
+            $html = preg_replace(
+                '/AF' . $sp . 'Media(?!(?:\s|&nbsp;|\x{00A0}|<[^>]*>)*\(\s*Werocket\s*\))/iu',
+                '{company.commercial_name}',
+                $html
+            ) ?? $html;
             $html = str_ireplace('hello@werocket.fr', '{company.email}', $html);
             return $html;
         }
