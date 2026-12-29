@@ -29,6 +29,7 @@ includes/
     ├── LoginPage/            # wp-login.php customization: layouts split | card (card = Werocket look); settings migrated from CompanyInfo once, from ASE Pro's login customizer once (idle while ASE's is on)
     ├── Security/             # Custom login URL (LoginUrl), login attempt limit (LoginLimiter), author slugs (AuthorSlugs), [obfuscate] (EmailShortcode); takes over ASE, abilities for agents
     ├── Content/              # Duplicator (« Dupliquer » link, admin-post), PageOrder (« Ordre » submenu, own Vite entry admin/page-order.tsx)
+    ├── Administration/       # Admin menu organizer, plugin notices drawer, list filters, login/logout menu items
     ├── Seo/                  # « Référencement » : Search Console + Bing via the Werocket relay (HubClient), verification tags in wp_head
     ├── ClickCollect/         # WooCommerce
     └── Retractation/         # WooCommerce
@@ -75,6 +76,14 @@ wp-admin's `common.css`/`forms.css` are unlayered and beat Tailwind layers; `glo
 - Duplicate: draft copy (meta incl. `_breakdance_data` re-slashed, terms), editors and admins only (`edit_others_posts` + `edit_post`); Breakdance CSS caches and edit locks are not copied.
 - Order: « Ordre » submenu per chosen post type (default `page`), REST `/content/order` GET/POST (one level = same parent; capability `edit_others_posts` of the type, not manage_options). Admin lists sort by `menu_order title`; new items go last.
 - Idle while ASE handles `enable_duplication` / `content_order`; ASE's `content_order_for` copied once (`werocket_content_migrated`).
+
+### Administration (module `administration`) — replaces ASE's admin menu organizer and admin comfort options
+
+- Menu (`MenuOrganizer`): order, names, separators, hidden items, stored by menu slug; unknown menus go last, missing ones keep their setting. Hidden items are removed on `admin_head`, after WordPress access checks: this is tidying, not access control. Agency accounts (`@werocket.fr` or `agency_users`) still see them. `werocket-tools` can never be hidden.
+- The settings page reads the menu list from `window.werocketAdminMenu` (it does not exist in REST requests) and previews changes in the real sidebar (`src/lib/admin-menu.ts`).
+- `NoticesDrawer`: plugin notices go behind an « Avis » admin bar button; `system-notice`, `settings-error` and `#message` stay in place. Notices are delimited by two empty markers, never by an open wrapper (broken plugin HTML must not hide the page).
+- `LoginMenuItems` keeps ASE's `#asenha-login|logout|login-logout` URLs.
+- Idle per feature while ASE handles it. The menu is copied once from what ASE displays (`werocket_admin_menu_migrated`), on the first admin page load by an administrator while ASE is active.
 
 ### Référencement (module `seo`)
 

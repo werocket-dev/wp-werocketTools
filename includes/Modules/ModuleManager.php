@@ -10,6 +10,7 @@ use WeRocket\Tools\Modules\CompanyInfo\CompanyInfoModule;
 use WeRocket\Tools\Modules\LoginPage\LoginPageModule;
 use WeRocket\Tools\Modules\Security\SecurityModule;
 use WeRocket\Tools\Modules\Content\ContentModule;
+use WeRocket\Tools\Modules\Administration\AdministrationModule;
 use WeRocket\Tools\Modules\Seo\SeoModule;
 use WeRocket\Tools\Modules\Cookies\CookiesModule;
 use WeRocket\Tools\Modules\GoogleReviews\GoogleReviewsModule;
@@ -40,6 +41,7 @@ class ModuleManager {
         $this->register(new LoginPageModule());
         $this->register(new SecurityModule());
         $this->register(new ContentModule());
+        $this->register(new AdministrationModule());
         $this->register(new SeoModule());
 
         // Allow third-party modules registration
