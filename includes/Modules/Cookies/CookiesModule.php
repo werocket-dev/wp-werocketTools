@@ -732,8 +732,8 @@ class CookiesModule extends AbstractModule {
         $settings = $this->get_settings();
 
         // Klaro servi depuis le plugin : un CDN tiers recevrait l'IP du visiteur avant tout consentement.
-        wp_enqueue_style('klaro', WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.min.css', [], self::KLARO_VERSION);
-        ViteAssets::enqueue_entry('frontend/cookies/main.tsx', 'werocket-cookies');
+        ViteAssets::enqueue_footer_style('klaro', WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.min.css', self::KLARO_VERSION);
+        ViteAssets::enqueue_entry('frontend/cookies/main.tsx', 'werocket-cookies', [], true);
 
         // Pass full settings to React banner (strip server-only callback strings)
         $config = $settings;

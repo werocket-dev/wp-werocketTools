@@ -13,6 +13,7 @@ class ViteAssets {
     private static array $module_handles = [];
     private static array $enqueued_css = [];
     private static array $enqueued_chunks = [];
+    private static array $footer_styles = [];
 
     private static function dist_url(): string {
         return WEROCKET_TOOLS_PLUGIN_URL . 'dist/';
@@ -74,13 +75,14 @@ class ViteAssets {
      * @param string $entry  Chemin relatif à src/ (ex: "admin/main.tsx")
      * @param string $handle Handle WordPress pour cet asset
      * @param array  $deps   Dépendances WordPress supplémentaires
+     * @param bool   $footer_css Styles en bas de page (site public) : voir enqueue_footer_style()
      */
-    public static function enqueue_entry(string $entry, string $handle, array $deps = []): void {
+    public static function enqueue_entry(string $entry, string $handle, array $deps = [], bool $footer_css = false): void {
         if (self::is_dev()) {
             self::enqueue_dev($entry, $handle, $deps);
             return;
         }
-        self::enqueue_prod($entry, $handle, $deps);
+        self::enqueue_prod($entry, $handle, $deps, $footer_css);
     }
 
     private static function enqueue_dev(string $entry, string $handle, array $deps): void {
@@ -97,7 +99,7 @@ class ViteAssets {
         self::mark_as_module($handle);
     }
 
-    private static function enqueue_prod(string $entry, string $handle, array $deps): void {
+    private static function enqueue_prod(string $entry, string $handle, array $deps, bool $footer_css): void {
         $manifest = self::manifest();
         $key = 'src/' . $entry;
 
@@ -110,7 +112,7 @@ class ViteAssets {
 
         // Enqueue CSS and JS chunks from the full import tree (récursif)
         $chunk_deps = [];
-        self::collect_chunk_assets($chunk, $manifest, $chunk_deps);
+        self::collect_chunk_assets($chunk, $manifest, $chunk_deps, $footer_css);
 
         // Enqueue the main entry JS
         $all_deps = array_merge($deps, $chunk_deps);
@@ -122,7 +124,7 @@ class ViteAssets {
      * Parcourt récursivement les imports pour enqueuer CSS + JS chunks.
      * Retourne les handles JS à utiliser comme dépendances.
      */
-    private static function collect_chunk_assets(array $chunk, array $manifest, array &$js_deps): void {
+    private static function collect_chunk_assets(array $chunk, array $manifest, array &$js_deps, bool $footer_css): void {
         $file = $chunk['file'] ?? '';
 
         // Skip si déjà traité
@@ -137,7 +139,11 @@ class ViteAssets {
                 if (!in_array($css_file, self::$enqueued_css, true)) {
                     self::$enqueued_css[] = $css_file;
                     $css_handle = 'werocket-css-' . substr(md5($css_file), 0, 8);
-                    wp_enqueue_style($css_handle, self::dist_url() . $css_file, [], null);
+                    if ($footer_css) {
+                        self::enqueue_footer_style($css_handle, self::dist_url() . $css_file, null);
+                    } else {
+                        wp_enqueue_style($css_handle, self::dist_url() . $css_file, [], null);
+                    }
                 }
             }
         }
@@ -162,9 +168,30 @@ class ViteAssets {
 
                 // Recurse pour les sous-sous-imports
                 $sub_deps = [];
-                self::collect_chunk_assets($import_chunk, $manifest, $sub_deps);
+                self::collect_chunk_assets($import_chunk, $manifest, $sub_deps, $footer_css);
             }
         }
+    }
+
+    /**
+     * Style d'un élément secondaire du site public (fenêtre cookies, avis) :
+     * placé en bas de page, il ne retarde pas l'affichage du contenu. Le
+     * navigateur attend ce style avant d'exécuter nos scripts différés
+     * (modules) : le widget n'apparaît donc jamais sans son habillage.
+     *
+     * Imprimé directement dans wp_footer : un wp_enqueue_style() tardif serait
+     * remonté dans le <head> par WordPress (wp_hoist_late_printed_styles, 6.9+).
+     */
+    public static function enqueue_footer_style(string $handle, string $url, ?string $version): void {
+        wp_register_style($handle, $url, [], $version);
+        if (!self::$footer_styles) {
+            add_action('wp_footer', [self::class, 'print_footer_styles'], 4);
+        }
+        self::$footer_styles[] = $handle;
+    }
+
+    public static function print_footer_styles(): void {
+        wp_print_styles(self::$footer_styles);
     }
 
     private static function mark_as_module(string $handle): void {

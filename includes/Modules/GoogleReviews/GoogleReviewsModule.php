@@ -249,7 +249,7 @@ class GoogleReviewsModule extends AbstractModule {
     }
 
     public function enqueue_frontend_assets(): void {
-        ViteAssets::enqueue_entry('frontend/reviews/main.tsx', 'werocket-reviews');
+        ViteAssets::enqueue_entry('frontend/reviews/main.tsx', 'werocket-reviews', [], true);
 
         // REST URL pour le widget
         wp_add_inline_script(
