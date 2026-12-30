@@ -4,6 +4,7 @@ import { type CookiesSettings } from '@/lib/types'
 import { CookiesBanner } from './CookiesBanner'
 import { CookiesSettingsDialog } from './CookiesSettingsDialog'
 import { hasConsented } from './klaro-client'
+import { cookiesThemeStyle } from './theme'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -25,23 +26,7 @@ export function CookiesRoot({ config }: Props) {
     }
   }, [])
 
-  const themeStyle = useMemo<React.CSSProperties | undefined>(() => {
-    if (config.theme !== 'custom') return undefined
-    return {
-      ['--primary' as never]: config.color_primary,
-      ['--primary-foreground' as never]: '#ffffff',
-      ['--background' as never]: config.color_background,
-      ['--card' as never]: config.color_background,
-      ['--popover' as never]: config.color_background,
-      ['--foreground' as never]: config.color_text,
-      ['--card-foreground' as never]: config.color_text,
-      ['--popover-foreground' as never]: config.color_text,
-      ['--muted-foreground' as never]: config.color_text_secondary,
-      ['--border' as never]: config.color_border,
-      ['--input' as never]: config.color_border,
-      ['--ring' as never]: config.color_primary,
-    }
-  }, [config])
+  const themeStyle = useMemo(() => cookiesThemeStyle(config), [config])
 
   return createPortal(
     <div

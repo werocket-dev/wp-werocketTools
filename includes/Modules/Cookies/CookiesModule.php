@@ -246,9 +246,7 @@ class CookiesModule extends AbstractModule {
         if (is_admin() || wp_doing_ajax() || wp_is_json_request() || is_feed() || is_embed() || is_customize_preview()) return;
         if (defined('REST_REQUEST') && REST_REQUEST) return;
         // Éditeurs visuels : ne pas bloquer la carte pendant l'édition.
-        foreach (['breakdance', 'breakdance_iframe', 'elementor-preview', 'fl_builder', 'et_fb', 'bricks'] as $param) {
-            if (isset($_GET[$param])) return; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        }
+        if (ViteAssets::is_visual_builder()) return;
 
         ob_start([$this, 'rewrite_frontend_html']);
     }
@@ -731,8 +729,6 @@ class CookiesModule extends AbstractModule {
     public function enqueue_frontend_assets(): void {
         $settings = $this->get_settings();
 
-        // Klaro servi depuis le plugin : un CDN tiers recevrait l'IP du visiteur avant tout consentement.
-        ViteAssets::enqueue_footer_style('klaro', WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.min.css', self::KLARO_VERSION);
         ViteAssets::enqueue_entry('frontend/cookies/main.tsx', 'werocket-cookies', [], true);
 
         // Pass full settings to React banner (strip server-only callback strings)
@@ -755,6 +751,9 @@ class CookiesModule extends AbstractModule {
      * wp_head ferme implicitement le <head> côté navigateur, et toutes les
      * balises suivantes (meta, styles, scripts SEO…) basculaient dans le body.
      * klaro.js est en `defer` : il s'exécute après le parsing, le div existe.
+     * Il embarque son propre style (encart des contenus bloqués) : pas de CSS à
+     * charger à part. Servi depuis le plugin : un CDN tiers recevrait l'IP du
+     * visiteur avant tout consentement.
      */
     public function render_klaro_container(): void {
         echo '<div id="werocket-klaro"></div>' . "\n";

@@ -186,12 +186,22 @@ class ViteAssets {
         wp_register_style($handle, $url, [], $version);
         if (!self::$footer_styles) {
             add_action('wp_footer', [self::class, 'print_footer_styles'], 4);
+            // Widget rendu pendant wp_footer (fenêtre surgissante d'un builder) : juste avant les scripts.
+            add_action('wp_footer', [self::class, 'print_footer_styles'], 19);
         }
         self::$footer_styles[] = $handle;
     }
 
     public static function print_footer_styles(): void {
         wp_print_styles(self::$footer_styles);
+    }
+
+    /** Page ouverte dans un éditeur visuel (Breakdance, Elementor, Divi…) ? */
+    public static function is_visual_builder(): bool {
+        foreach (['breakdance', 'breakdance_iframe', 'elementor-preview', 'fl_builder', 'et_fb', 'bricks'] as $param) {
+            if (isset($_GET[$param])) return true; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        }
+        return false;
     }
 
     private static function mark_as_module(string $handle): void {

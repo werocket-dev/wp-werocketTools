@@ -27,6 +27,8 @@ class GoogleReviewsModule extends AbstractModule {
     protected string $icon = '<svg class="w-6 h-6 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>';
     protected string $option_key = 'werocket_google_reviews_settings';
 
+    private bool $assets_enqueued = false;
+
     public function init(): void {
         add_shortcode('werocket_reviews', [$this, 'render_shortcode']);
         add_shortcode('werocket_reviews_badge', [$this, 'render_badge_shortcode']);
@@ -39,7 +41,9 @@ class GoogleReviewsModule extends AbstractModule {
             wp_schedule_event(time() + HOUR_IN_SECONDS, 'weekly', self::CRON_HOOK);
         }
 
-        if (!is_admin()) {
+        // Sur le site, les scripts ne partent que si un shortcode est rendu. Dans un
+        // éditeur visuel, les shortcodes arrivent après coup, en AJAX : toujours chargés.
+        if (!is_admin() && ViteAssets::is_visual_builder()) {
             add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
         }
 
@@ -249,6 +253,10 @@ class GoogleReviewsModule extends AbstractModule {
     }
 
     public function enqueue_frontend_assets(): void {
+        if ($this->assets_enqueued) {
+            return;
+        }
+        $this->assets_enqueued = true;
         ViteAssets::enqueue_entry('frontend/reviews/main.tsx', 'werocket-reviews', [], true);
 
         // REST URL pour le widget
@@ -260,6 +268,7 @@ class GoogleReviewsModule extends AbstractModule {
     }
 
     public function render_shortcode(array $atts = []): string {
+        $this->enqueue_frontend_assets();
         $settings = $this->get_settings();
         $atts = shortcode_atts([
             'count' => $settings['reviews_count'] ?? 5,
@@ -297,6 +306,7 @@ class GoogleReviewsModule extends AbstractModule {
      * Ex : [werocket_reviews_badge logo="false" avis="false"]
      */
     public function render_badge_shortcode(array $atts = []): string {
+        $this->enqueue_frontend_assets();
         $atts = shortcode_atts([
             'logo'    => '',
             'note'    => '',

@@ -66,7 +66,16 @@ final class GoogleFontsLocalizer {
             return $html;
         }
 
-        $out = preg_replace_callback('/<link\b[^>]*>/i', fn (array $m): string => $this->rewrite_link_tag($m[0]), $html);
+        // Dans un <noscript> ou une chaîne de script, on ne change que l'adresse.
+        $out = preg_replace_callback(
+            '/<(noscript|script)\b.*?<\/\1\s*>|<link\b[^>]*>/is',
+            fn (array $m): string => empty($m[1])
+                ? $this->without_blocking($this->rewrite_link_tag($m[0]), $m[0])
+                : (preg_replace_callback('/<link\b[^>]*>/i', fn (array $l): string => $this->rewrite_link_tag($l[0]), $m[0]) ?? $m[0]),
+            $html
+        );
+        // Page trop lourde pour ce motif : la localisation (vie privée) passe avant la vitesse.
+        $out ??= preg_replace_callback('/<link\b[^>]*>/i', fn (array $m): string => $this->rewrite_link_tag($m[0]), $html);
         if ($out === null) return $html;
 
         $out2 = preg_replace_callback(
@@ -83,6 +92,24 @@ final class GoogleFontsLocalizer {
         );
 
         return $out2 ?? $out;
+    }
+
+    /**
+     * Feuille localisée → chargée sans retarder l'affichage : media="print" ne
+     * bloque pas le rendu, onload la rend active. Le texte s'affiche d'abord dans
+     * la police de repli. Pas de CSS recopié dans la page : Breakdance demande
+     * toutes les graisses, soit jusqu'à 70 Ko par famille, à renvoyer à chaque page.
+     */
+    private function without_blocking(string $tag, string $original): string {
+        if ($tag === '' || $tag === $original) return $tag;
+        if (!preg_match('/\srel\s*=\s*(["\']?)stylesheet\1(?=[\s\/>])/i', $tag) || preg_match('/\s(onload|disabled)\b/i', $tag)) return $tag;
+
+        $media = preg_match('/\smedia\s*=\s*(["\'])(.*?)\1/i', $tag, $m) ? trim($m[2]) : '';
+        if ($media !== '' && strtolower($media) !== 'all') return $tag; // print, ou astuce équivalente déjà en place
+
+        $async = preg_replace('/\smedia\s*=\s*(["\']).*?\1/i', '', $tag) ?? $tag;
+        $async = preg_replace('/^<link\b/i', '<link media="print" onload="this.onload=null;this.media=\'all\'"', $async) ?? $tag;
+        return $async . '<noscript>' . $tag . '</noscript>';
     }
 
     private function rewrite_link_tag(string $tag): string {

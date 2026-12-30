@@ -6,6 +6,7 @@ import { IconCookie, IconSettings, IconX } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { type CookiesSettings } from '@/lib/types'
 import { getKlaroManager, hasConsented } from './klaro-client'
+import { cookiesThemeStyle } from './theme'
 
 interface Props {
   config: CookiesSettings
@@ -124,7 +125,11 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
   if (config.notice_as_modal) {
     return (
       <Dialog open onOpenChange={open => !open && onDismiss()}>
-        <DialogContent showCloseButton={false} className="sm:max-w-lg">
+        <DialogContent
+          showCloseButton={false}
+          className={cn('sm:max-w-lg', config.theme === 'dark' && 'dark')}
+          style={cookiesThemeStyle(config)}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <IconCookie className="size-5 text-primary" />

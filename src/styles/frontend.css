@@ -37,6 +37,26 @@
 @import "./_tw-base.css";
 
 /*
+ * Fenêtre des cookies : police de l'appareil (San Francisco, Segoe UI, Roboto…),
+ * rien à télécharger. Les avis gardent Inter : celle du site si elle existe,
+ * sinon notre copie (« Inter Variable », ~47 Ko), chargée seulement avec eux.
+ */
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+/* #werocket-cookies-banner est vide, mais Safari télécharge quand même la police qu'il réclame. */
+#werocket-cookies-banner,
+.werocket-cookies-scope,
+[data-slot="dialog-overlay"],
+[data-slot="dialog-content"] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+.werocket-reviews-mount,
+.werocket-badge-mount {
+  font-family: 'Inter', 'Inter Variable', sans-serif;
+}
+
+/*
  * ─── Accordéon de la fenêtre cookies : pas d'animation de hauteur ───
  *
  * Radix mesure la hauteur du contenu en posant `animation-name: none` en style

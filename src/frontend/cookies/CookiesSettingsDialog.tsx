@@ -7,7 +7,9 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { IconShieldCheck } from '@tabler/icons-react'
 import { type CookiesSettings } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { getKlaroManager, type KlaroManager } from './klaro-client'
+import { cookiesThemeStyle } from './theme'
 
 interface Props {
   open: boolean
@@ -76,7 +78,10 @@ export function CookiesSettingsDialog({ open, onOpenChange, config, onConsentSav
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className={cn('sm:max-w-2xl max-h-[90vh] overflow-y-auto', config.theme === 'dark' && 'dark')}
+        style={cookiesThemeStyle(config)}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <IconShieldCheck className="size-5 text-primary" />
