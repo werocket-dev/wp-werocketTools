@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { IconEye } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import { brandColors } from '@/lib/brand-color'
 import type { CookiesSettings } from '@/lib/types'
 
 type FormValues = Omit<CookiesSettings, 'services'>
@@ -23,6 +24,13 @@ const POSITION_LABEL: Record<string, string> = {
   'center': 'Pleine largeur',
 }
 
+const THEME_LABEL: Record<CookiesSettings['theme'], string> = {
+  site: 'Couleurs du site',
+  light: 'Clair',
+  dark: 'Sombre',
+  custom: 'Personnalisé',
+}
+
 // Couleurs principales par défaut (thèmes Clair/Sombre). Les couleurs custom
 // ne s'appliquent qu'au thème "Personnalisé" — cf. CookiesRoot.tsx :
 // config.theme !== 'custom' => aucune variable injectée, le front retombe sur
@@ -40,10 +48,11 @@ const FALLBACK = {
   privacy: 'Politique de confidentialité',
 }
 
-export function CookiesPreview({ watch, legal = { privacy: true, imprint: true } }: {
+export function CookiesPreview({ watch, legal = { privacy: true, imprint: true }, siteColor = '' }: {
   watch: UseFormWatch<FormValues>
   /** Liens légaux réellement présents dans le bandeau (page choisie ou trouvée). */
   legal?: { privacy: boolean; imprint: boolean }
+  siteColor?: string
 }) {
   const theme = watch('theme') || 'light'
   const position = (watch('position') as keyof typeof POSITION_CLASSES) || 'bottom-right'
@@ -65,6 +74,10 @@ export function CookiesPreview({ watch, legal = { privacy: true, imprint: true }
     : theme === 'custom'
       ? { bg: customColors.bg, text: customColors.text, textSecondary: customColors.textSecondary, border: customColors.border, primary: customColors.primary }
       : { bg: '#FFFFFF', text: '#0F172A', textSecondary: '#64748B', border: '#E2E8F0', primary: DEFAULT_PRIMARY_LIGHT }
+
+  const site = theme === 'site' ? brandColors(siteColor) : null
+  const primary = site?.primary ?? palette.primary
+  const onPrimary = site?.onPrimary ?? (theme === 'dark' ? palette.bg : '#FFFFFF')
 
   const title = (watch('texts.notice_title' as keyof FormValues) as string) || FALLBACK.title
   const description = (watch('texts.notice_description' as keyof FormValues) as string) || FALLBACK.description
@@ -91,7 +104,7 @@ export function CookiesPreview({ watch, legal = { privacy: true, imprint: true }
           Aperçu en direct
         </CardTitle>
         <CardDescription className="flex items-center gap-1.5 flex-wrap">
-          <Badge variant="outline" className="font-normal">{theme === 'dark' ? 'Sombre' : theme === 'custom' ? 'Personnalisé' : 'Clair'}</Badge>
+          <Badge variant="outline" className="font-normal">{THEME_LABEL[theme]}</Badge>
           <Badge variant="outline" className="font-normal">{noticeAsModal ? 'Modale' : POSITION_LABEL[position]}</Badge>
         </CardDescription>
       </CardHeader>
@@ -147,7 +160,7 @@ export function CookiesPreview({ watch, legal = { privacy: true, imprint: true }
             </p>
 
             {(legal.privacy || legal.imprint) && (
-              <div className="mb-2 flex flex-wrap gap-x-2 text-[8px]" style={{ color: palette.primary }}>
+              <div className="mb-2 flex flex-wrap gap-x-2 text-[8px]" style={{ color: site?.accent ?? palette.primary }}>
                 {legal.privacy && <span className="underline underline-offset-2">{privacyText}</span>}
                 {legal.imprint && <span className="underline underline-offset-2">{imprintText}</span>}
               </div>
@@ -159,8 +172,8 @@ export function CookiesPreview({ watch, legal = { privacy: true, imprint: true }
                   key={b.key}
                   className="text-[9px] px-2 py-1 rounded-full font-medium leading-none whitespace-nowrap"
                   style={b.primary ? {
-                    backgroundColor: palette.primary,
-                    color: theme === 'dark' ? palette.bg : '#FFFFFF',
+                    backgroundColor: primary,
+                    color: onPrimary,
                   } : {
                     backgroundColor: 'transparent',
                     color: palette.text,

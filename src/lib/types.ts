@@ -239,7 +239,7 @@ export interface RetractationSettings {
 }
 
 export type CookiePosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'center'
-export type CookieTheme = 'light' | 'dark' | 'custom'
+export type CookieTheme = 'site' | 'light' | 'dark' | 'custom'
 export type StorageMethod = 'cookie' | 'localStorage'
 export type ConsentValue = 'granted' | 'denied'
 
@@ -297,6 +297,8 @@ export interface CookiesSettings {
   imprint_page_id: number
   /** Lecture seule : pages effectivement liées au bandeau */
   legal_pages?: { privacy: LegalPageLink; imprint: LegalPageLink }
+  /** Couleur principale de Breakdance ('' si introuvable), calculée par le serveur. */
+  site_color?: string
   gcm_enabled: boolean
   gcm_default_analytics: ConsentValue
   gcm_default_ad_storage: ConsentValue

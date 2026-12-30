@@ -58,7 +58,8 @@ const POSITIONS: { value: CookiesSettings['position']; label: string }[] = [
 ]
 
 const THEMES: { value: CookiesSettings['theme']; label: string; description: string; swatch: string }[] = [
-  { value: 'light', label: 'Clair', description: 'Fond blanc, boutons à la couleur principale', swatch: 'bg-card ring-1 ring-border' },
+  { value: 'site', label: 'Couleurs du site', description: 'Fond blanc, boutons à la couleur principale de Breakdance', swatch: 'bg-muted ring-1 ring-border' },
+  { value: 'light', label: 'Clair', description: 'Fond blanc, boutons verts', swatch: 'bg-card ring-1 ring-border' },
   { value: 'dark', label: 'Sombre', description: 'Fond foncé, texte clair', swatch: 'bg-inverse' },
   { value: 'custom', label: 'Personnalisé', description: 'Vous choisissez chaque couleur', swatch: 'bg-gradient-to-br from-primary to-warning' },
 ]
@@ -95,21 +96,23 @@ export function CookiesSettings() {
   const [loading, setLoading] = useState(true)
   const [services, setServices] = useState<ServiceWithCsv[]>([])
   const [legal, setLegal] = useState<CookiesSettings['legal_pages']>()
+  const [siteColor, setSiteColor] = useState('')
   const [pages, setPages] = useState<PageOption[]>([])
   const [tab, setTab] = useState<TabId>(
     SECTION_TO_TAB[new URLSearchParams(window.location.search).get('section') ?? ''] ?? 'banner'
   )
 
   const { register, handleSubmit, setValue, watch, reset } = useForm<FormValues>()
-  // legal_pages est calculé par le serveur : il ne compte pas comme une modification.
-  const { legal_pages: _computed, ...formValues } = watch()
+  // legal_pages et site_color sont calculés par le serveur : ils ne comptent pas comme une modification.
+  const { legal_pages: _computed, site_color: _color, ...formValues } = watch()
   const { dirty, markClean } = useDirtyTracker({ form: formValues, services })
   const { runSave } = useRegisterSaveForm(FORM_ID, dirty)
 
   const applySettings = useCallback((settings: CookiesSettings) => {
-    const { services: svc, legal_pages, ...rest } = settings
+    const { services: svc, legal_pages, site_color, ...rest } = settings
     reset(rest as FormValues)
     setLegal(legal_pages)
+    setSiteColor(site_color ?? '')
     setServices((svc ?? []).map(s => ({ ...s, _cookies_csv: s.cookies.join(', ') })))
     markClean()
   }, [reset, markClean])
@@ -145,7 +148,7 @@ export function CookiesSettings() {
         ...s,
         cookies: _cookies_csv.split(',').map(c => c.trim()).filter(Boolean),
       }))
-      const { legal_pages: _ignored, ...settings } = data
+      const { legal_pages: _ignored, site_color: _ignoredColor, ...settings } = data
       const res = await api.put<{ settings: CookiesSettings }>('/settings/cookies', {
         settings: { ...settings, services: servicesForSubmit },
       })
@@ -262,7 +265,7 @@ export function CookiesSettings() {
 
                 <div className="space-y-2">
                   <Label className="text-xs font-medium text-muted-foreground">Couleurs</Label>
-                  <div role="radiogroup" aria-label="Couleurs du bandeau" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div role="radiogroup" aria-label="Couleurs du bandeau" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {THEMES.map(t => (
                       <button
                         key={t.value}
@@ -275,7 +278,7 @@ export function CookiesSettings() {
                           theme === t.value ? 'bg-primary-muted ring-2 ring-primary' : 'ring-border hover:bg-muted'
                         )}
                       >
-                        <span className={cn('mt-0.5 size-6 shrink-0 rounded-lg', t.swatch)} aria-hidden />
+                        <span className={cn('mt-0.5 size-6 shrink-0 rounded-lg', t.swatch)} style={t.value === 'site' && siteColor ? { backgroundColor: siteColor } : undefined} aria-hidden />
                         <span>
                           <span className="block text-sm font-medium text-foreground">{t.label}</span>
                           <span className="mt-0.5 block text-xs text-muted-foreground">{t.description}</span>
@@ -284,6 +287,12 @@ export function CookiesSettings() {
                     ))}
                   </div>
                 </div>
+
+                {theme === 'site' && !siteColor && (
+                  <p className="text-xs text-muted-foreground">
+                    Aucune couleur principale trouvée. Renseignez-la dans Breakdance → Réglages globaux → Couleurs ; sans elle, les boutons restent verts.
+                  </p>
+                )}
 
                 {theme === 'custom' && (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -300,7 +309,7 @@ export function CookiesSettings() {
               </Section>
             </div>
 
-            <CookiesPreview watch={watch} legal={legalShown} />
+            <CookiesPreview watch={watch} legal={legalShown} siteColor={siteColor} />
           </div>
         </TabsContent>
 

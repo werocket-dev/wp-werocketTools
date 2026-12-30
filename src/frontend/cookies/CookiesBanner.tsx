@@ -6,7 +6,7 @@ import { IconCookie, IconSettings, IconX } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { type CookiesSettings } from '@/lib/types'
 import { getKlaroManager, hasConsented } from './klaro-client'
-import { cookiesThemeStyle } from './theme'
+import { ACCENT_TEXT, cookiesThemeStyle } from './theme'
 
 interface Props {
   config: CookiesSettings
@@ -132,12 +132,12 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <IconCookie className="size-5 text-primary" />
+              <IconCookie className={cn('size-5', ACCENT_TEXT)} />
               {title}
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
               {renderDescription()}
-              {renderLegalLinks('underline underline-offset-2 text-primary')}
+              {renderLegalLinks(cn('underline underline-offset-2', ACCENT_TEXT))}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -161,12 +161,12 @@ export function CookiesBanner({ config, onOpenSettings, onDismiss }: Props) {
     >
       <CardHeader>
         <CardTitle id="werocket-cookies-title" className="flex items-center gap-2">
-          <IconCookie className="size-5 text-primary" />
+          <IconCookie className={cn('size-5', ACCENT_TEXT)} />
           {title}
         </CardTitle>
         <CardDescription id="werocket-cookies-description" className="leading-relaxed">
           {renderDescription()}
-          {renderLegalLinks('underline underline-offset-2 text-primary hover:opacity-80')}
+          {renderLegalLinks(cn('underline underline-offset-2 hover:opacity-80', ACCENT_TEXT))}
         </CardDescription>
       </CardHeader>
       <CardFooter>

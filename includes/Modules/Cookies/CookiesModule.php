@@ -196,7 +196,20 @@ class CookiesModule extends AbstractModule {
     public function get_admin_settings(): array {
         // Calcul frais : appelé aussi juste après un enregistrement.
         $settings = $this->get_settings();
-        return $settings + ['legal_pages' => LegalPages::resolve($settings)];
+        return $settings + [
+            'legal_pages' => LegalPages::resolve($settings),
+            'site_color'  => self::breakdance_primary_color(),
+        ];
+    }
+
+    /**
+     * Couleur principale de Breakdance, pour l'aperçu de l'écran de réglages. Sur
+     * le site, le bandeau lit directement la variable CSS, toujours à jour.
+     */
+    private static function breakdance_primary_color(): string {
+        $file = trailingslashit((string) (wp_upload_dir(null, false)['basedir'] ?? '')) . 'breakdance/css/global-settings.css';
+        $css  = is_readable($file) ? (string) file_get_contents($file) : '';
+        return preg_match('/--bde-brand-primary-color\s*:\s*(#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%\/]+\))\s*[;}]/i', $css, $m) ? $m[1] : '';
     }
 
     private const GOOGLE_MAPS_SERVICE = 'google-maps';
@@ -376,7 +389,7 @@ class CookiesModule extends AbstractModule {
             'imprint_page_id' => 0,
 
             // Appearance
-            'theme' => 'light', // light, dark, custom
+            'theme' => 'light', // site, light, dark, custom
             'position' => 'bottom-left', // bottom-left, bottom-right, top-left, top-right, center
             'modal_trigger_position' => 'bottom-left',
             'notice_as_modal' => false,
@@ -582,7 +595,7 @@ class CookiesModule extends AbstractModule {
     }
 
     protected function sanitize_settings(array $data): array {
-        $allowed_themes      = ['light', 'dark', 'custom'];
+        $allowed_themes      = ['site', 'light', 'dark', 'custom'];
         $allowed_positions   = ['bottom-left', 'bottom-right', 'top-left', 'top-right', 'center'];
         $allowed_storage     = ['cookie', 'localStorage'];
         $allowed_consent     = ['granted', 'denied'];
@@ -764,7 +777,9 @@ class CookiesModule extends AbstractModule {
 <style id="werocket-klaro-hide">.klaro .cookie-modal,.klaro .cookie-notice,.klaro .cookie-modal-backdrop{display:none !important}
 [data-type="placeholder"][data-name]{height:100%;min-height:300px}
 [data-type="placeholder"][data-name] .klaro.cm-as-context-notice,[data-type="placeholder"][data-name] .context-notice{height:100%;min-height:inherit;box-sizing:border-box}
-[data-type="placeholder"][data-name] .context-notice{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem;padding:1.5rem}</style>
+[data-type="placeholder"][data-name] .context-notice{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.5rem;padding:1.5rem}
+[data-type="placeholder"][data-name] .klaro .cm-btn.cm-btn-success{background-color:var(--werocket-cookies-primary,#1a936f);color:var(--werocket-cookies-on-primary,#fff)}
+[data-type="placeholder"][data-name] .klaro .cm-btn.cm-btn-success-var{background-color:var(--werocket-cookies-primary,#24cc9a);color:var(--werocket-cookies-on-primary,#fff)}</style>
 <script defer src="<?php echo esc_url(WEROCKET_TOOLS_PLUGIN_URL . 'assets/lib/klaro/klaro.js?ver=' . self::KLARO_VERSION); ?>"></script>
 <script>
 (function(){

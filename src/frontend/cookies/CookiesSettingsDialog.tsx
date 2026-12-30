@@ -9,7 +9,7 @@ import { IconShieldCheck } from '@tabler/icons-react'
 import { type CookiesSettings } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { getKlaroManager, type KlaroManager } from './klaro-client'
-import { cookiesThemeStyle } from './theme'
+import { ACCENT_SWITCH, ACCENT_TEXT, cookiesThemeStyle } from './theme'
 
 interface Props {
   open: boolean
@@ -84,7 +84,7 @@ export function CookiesSettingsDialog({ open, onOpenChange, config, onConsentSav
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IconShieldCheck className="size-5 text-primary" />
+            <IconShieldCheck className={cn('size-5', ACCENT_TEXT)} />
             {config.texts.purposes_title ?? 'Préférences de confidentialité'}
           </DialogTitle>
           <DialogDescription>
@@ -141,7 +141,7 @@ export function CookiesSettingsDialog({ open, onOpenChange, config, onConsentSav
                             checked={consents[svc.name] ?? svc.default}
                             disabled={svc.required}
                             onCheckedChange={v => setConsent(svc.name, v)}
-                            className="shrink-0 mt-0.5"
+                            className={cn('shrink-0 mt-0.5', ACCENT_SWITCH)}
                           />
                         </div>
                       ))}

@@ -4,7 +4,7 @@ import { type CookiesSettings } from '@/lib/types'
 import { CookiesBanner } from './CookiesBanner'
 import { CookiesSettingsDialog } from './CookiesSettingsDialog'
 import { hasConsented } from './klaro-client'
-import { cookiesThemeStyle } from './theme'
+import { applyPlaceholderColors, cookiesThemeStyle } from './theme'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -27,6 +27,7 @@ export function CookiesRoot({ config }: Props) {
   }, [])
 
   const themeStyle = useMemo(() => cookiesThemeStyle(config), [config])
+  useEffect(() => applyPlaceholderColors(themeStyle), [themeStyle])
 
   return createPortal(
     <div
